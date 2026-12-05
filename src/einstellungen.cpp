@@ -22,6 +22,10 @@ Settings Settings::load(const std::string& path) {
         if (auto* v = j.find("token"))      if (v->type() == Json::Type::String) s.token = v->as_string();
         if (auto* v = j.find("message_read")) if (v->type() == Json::Type::Int) s.message_read = v->as_int();
         if (auto* v = j.find("popup_in_game")) if (v->type() == Json::Type::Bool) s.popup_in_game = v->as_bool();
+        if (auto* v = j.find("popup_ossc")) if (v->type() == Json::Type::Bool) s.popup_ossc = v->as_bool();
+        if (auto* v = j.find("popup_weg"))
+            if (v->type() == Json::Type::Int && v->as_int() >= 1 && v->as_int() <= 3)
+                s.popupWegSetzen(static_cast<int>(v->as_int()));
         if (auto* v = j.find("md5_cache"))
             if (v->type() == Json::Type::Object)
                 for (const auto& e : v->entries())
@@ -40,6 +44,8 @@ void Settings::save(const std::string& path) const {
     j.set("token", Json::string(token));
     j.set("message_read", Json::integer(message_read));
     j.set("popup_in_game", Json::boolean(popup_in_game));
+    j.set("popup_ossc", Json::boolean(popup_ossc));
+    j.set("popup_weg", Json::integer(popup_weg));
     Json c = Json::object();
     for (const auto& e : md5_cache) c.set(e.first, Json::string(e.second));
     j.set("md5_cache", c);

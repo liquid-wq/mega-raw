@@ -25,6 +25,23 @@ menu along.
 
 ---
 
+## What's new in 2.2.0
+
+**Popups via the OSSC with [RAW-BEAM](https://liquid-wq.github.io/raw-beam/).** With an
+OSSC running RAW-BEAM and a USB-Blaster on its JTAG port, your achievements appear
+right in the OSSC picture, without pausing the game.
+
+* **Achievement list, live in-game.** Press OK on the OSSC remote and the
+  achievement list of the current game opens on top of the picture. Scroll
+  through it, open the details, see what is unlocked. BACK closes it.
+* **Choose your popup.** Options → "Achievement popup on the TV": via the OSSC
+  (RAW-BEAM), in the game via the EverDrive (for everyone without an OSSC), or
+  off. Only one is active, so nothing pops up twice. After the update MEGA-RAW
+  asks you once.
+* **Clear status.** A coloured dot shows at a glance whether the EverDrive and
+  the OSSC are connected. If the USB-Blaster has the wrong driver, MEGA-RAW
+  says so. The log only notes changes.
+
 ## What's new in 2.1.0
 
 **The highlight: your achievements now appear right in the game.** No more looking at the PC
@@ -34,7 +51,7 @@ or the tool while you play.
   with its title flies in on the console's own picture. The game holds for about
   three seconds and then carries on by itself. The popup waits for a calm
   moment, so it does not interrupt a jump. If you'd rather not have it, you can
-  turn it off under Options → "Achievement popup in the game".
+  switch it under Options → "Achievement popup on the TV".
 * **Starts by itself.** Connect the EverDrive, start a game, and MEGA-RAW
   detects it and starts monitoring. No button to press.
 * **SD card setup over USB.** The SD card stays in the EverDrive. MEGA-RAW
@@ -78,12 +95,15 @@ the menu, confirm with **C** instead.
 - USB connection between EverDrive and PC
 - Windows
 - A free RetroAchievements account
+- Optional, for popups via the OSSC: an OSSC with
+  [RAW-BEAM](https://liquid-wq.github.io/raw-beam/) and a USB-Blaster on its
+  JTAG port (driver libusb-win32, e.g. installed with Zadig)
 
 ## Setup
 
 1. Download the latest release, unpack it and start `mega-raw.exe`.
-2. The first-run setup asks for your language and offers **Set up mapper on SD
-   card**. Switch the console on, leave it in the EverDrive menu and connect
+2. The first-run setup asks for your language and how achievements should
+   appear on your TV, then offers **Set up mapper on SD card**. Switch the console on, leave it in the EverDrive menu and connect
    the EverDrive by USB. MEGA-RAW then sets up the SD card by itself. Without a
    USB connection it asks for the SD card in a card reader instead. This can
    also be done later from the main window.
@@ -91,6 +111,9 @@ the menu, confirm with **C** instead.
    program signs you in by itself next time; your password is not stored.
 4. Start a game from the EverDrive menu. MEGA-RAW detects it and starts
    monitoring.
+
+**Updating from 2.1.0:** replace `mega-raw.exe` with the new one and start it.
+The SD card stays as it is.
 
 **Updating from 2.0.0:** start the new `mega-raw.exe` and run **Set up mapper
 on SD card** once. The popup needs the new core on the SD card.
@@ -148,6 +171,23 @@ Ingame-Menü für Speicherstände mit.
 
 **Projektseite: https://liquid-wq.github.io/mega-raw/**
 
+## Neu in 2.2.0
+
+**Popups über das OSSC mit [RAW-BEAM](https://liquid-wq.github.io/raw-beam/).** Mit einem
+OSSC mit RAW-BEAM und einem USB-Blaster an dessen JTAG-Anschluss erscheinen deine
+Achievements direkt im Bild des OSSC, ohne dass das Spiel anhält.
+
+* **Achievement-Liste, live im Spiel.** OK auf der OSSC-Fernbedienung öffnet die
+  Achievement-Liste des laufenden Spiels über dem Bild. Durchblättern,
+  Einzelheiten öffnen, sehen, was freigeschaltet ist. BACK schließt sie.
+* **Popup-Weg wählen.** Optionen → „Achievement-Popup auf dem Fernseher": über
+  das OSSC (RAW-BEAM), im Spiel über das EverDrive (für alle ohne OSSC) oder
+  aus. Es ist immer nur einer aktiv, nichts erscheint doppelt. Nach dem Update
+  fragt MEGA-RAW einmal nach.
+* **Klare Anzeige.** Ein farbiger Punkt zeigt auf einen Blick, ob EverDrive und
+  OSSC verbunden sind. Hat der USB-Blaster den falschen Treiber, sagt MEGA-RAW
+  das. Das Log nennt nur noch Änderungen.
+
 ## Neu in 2.1.0
 
 **Das Highlight: Deine Achievements erscheinen jetzt direkt im Spiel.** Kein Blick mehr auf
@@ -157,7 +197,7 @@ den PC oder das Tool nötig, während du spielst.
   mit dem Titel ins Bild der Konsole. Das Spiel hält dafür etwa drei Sekunden
   an und läuft dann von selbst weiter. Das Popup wartet auf einen ruhigen
   Moment und unterbricht keinen Sprung. Wer es nicht möchte, kann es unter
-  Optionen → „Achievement-Einblendung im Spiel" abschalten.
+  Optionen → „Achievement-Popup auf dem Fernseher" umstellen.
 * **Startet von selbst.** EverDrive anschließen, Spiel starten – MEGA-RAW
   erkennt es und startet die Überwachung. Kein Knopfdruck nötig.
 * **SD-Karte über USB einrichten.** Die Karte bleibt im EverDrive. MEGA-RAW
@@ -203,11 +243,15 @@ nicht, stattdessen mit **C** bestätigen.
 - USB-Verbindung zwischen EverDrive und PC
 - Windows
 - Ein kostenloses RetroAchievements-Konto
+- Optional, für Popups über das OSSC: ein OSSC mit
+  [RAW-BEAM](https://liquid-wq.github.io/raw-beam/) und ein USB-Blaster an
+  dessen JTAG-Anschluss (Treiber libusb-win32, z. B. mit Zadig)
 
 ## Einrichtung
 
 1. Die aktuelle Fassung herunterladen, entpacken und `mega-raw.exe` starten.
-2. Die Ersteinrichtung fragt nach der Sprache und bietet **Mapper auf SD-Karte
+2. Die Ersteinrichtung fragt nach der Sprache und danach, wie Achievements auf
+   dem Fernseher erscheinen sollen, und bietet dann **Mapper auf SD-Karte
    einrichten** an. Konsole einschalten, im EverDrive-Menü lassen und das
    EverDrive per USB verbinden – MEGA-RAW richtet die Karte dann selbst ein.
    Ohne USB-Verbindung fragt es stattdessen nach der SD-Karte im Kartenleser.
@@ -217,6 +261,9 @@ nicht, stattdessen mit **C** bestätigen.
    gespeichert.
 4. Ein Spiel im EverDrive-Menü starten. MEGA-RAW erkennt es und startet die
    Überwachung.
+
+**Update von 2.1.0:** `mega-raw.exe` durch die neue ersetzen und starten. Die
+SD-Karte bleibt, wie sie ist.
 
 **Update von 2.0.0:** die neue `mega-raw.exe` starten und einmal **Mapper auf
 SD-Karte einrichten** ausführen. Das Popup braucht den neuen Kern auf der Karte.

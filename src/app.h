@@ -115,9 +115,10 @@ private:
 
     // ---------------- Dialoge (QMessageBox, QDialog) ----------------
     struct Dialog {
-        enum class Art { Info, Warnung, Frage, Optionen, Kofi, Katze, Nachricht, Ersteinrichtung, Bestaetigen, };
+        enum class Art { Info, Warnung, Frage, Optionen, Kofi, Katze, Nachricht, Ersteinrichtung, Bestaetigen, PopupWeg, };
         std::vector<std::string> liste;   // Bestaetigen: Zeilen in einem Rollbereich
-        int schritt = 0;         // Ersteinrichtung: 0 Sprache, 1 SD-Karte
+        int schritt = 0;         // Ersteinrichtung: 0 Sprache, 1 Popup-Weg, 2 SD-Karte
+        int popupWeg = 2;        // Optionen/Ersteinrichtung/PopupWeg: 1 OSSC, 2 im Spiel, 3 aus
         Art art = Art::Info;
         std::string titel, text;
         std::string link;        // Nachricht: optionaler Link (nur https)
@@ -126,7 +127,6 @@ private:
         int nummer = 0;
         bool geoeffnet = false;
         std::string sprache;     // Optionen: gewaehlte Sprache (Kennung)
-        bool popupImSpiel = true;   // Optionen: Achievement-Einblendung im Spiel
     };
     void Info(const std::string& titel, const std::string& text, std::function<void()> ok = nullptr);
     void Warnung(const std::string& titel, const std::string& text);
@@ -135,6 +135,9 @@ private:
     void Bestaetigen(const std::string& titel, const std::string& text, std::vector<std::string> liste,
                      std::function<void()> ok);
     void ZeichneDialog();
+    // Auswahl des Popup-Wegs (Optionen, Ersteinrichtung, Frage nach dem Update)
+    void PopupWegAuswahl(int* weg, bool hinweis);
+    int popupWegVorschlag() const;
     // Nachricht an die Nutzer: data/nachricht_megaraw.json auf der Seite,
     // jede id nur einmal (settings.json "message_read").
     void NachrichtHolen();

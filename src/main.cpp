@@ -34,6 +34,7 @@
 #include "intro.h"
 #include "plattform.h"
 #include "popup.h"
+#include "ossc.h"
 #include "schrift.h"
 #include "version.h"
 
@@ -497,6 +498,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
     g_app = nullptr;
     app.reset();
     popup::Beenden();
+    ossc::beenden();
     intro::Freigeben();
     ImGui_ImplOpenGL2_Shutdown();
     ImGui_ImplWin32_Shutdown();

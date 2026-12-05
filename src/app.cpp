@@ -7,6 +7,7 @@
 #include "md5.h"
 #include "md_romread.h"
 #include "md_snoop.h"
+#include "ossc.h"
 #include "plattform.h"
 #include "popup.h"
 #include "ra_http.h"
@@ -214,6 +215,14 @@ void App::Starten() {
         d.sprache = vorschlag;
         d.nummer = ++dialogNummer_;
         dialoge_.push_front(std::move(d));
+    } else if (settings_.popup_weg == 0 && ossc::verfuegbar()) {
+        // Von einer aelteren Version: nur einmal nach dem Popup-Weg fragen,
+        // vorausgewaehlt wie bisher eingestellt. Die SD-Karte bleibt, wie sie ist.
+        Dialog d;
+        d.art = Dialog::Art::PopupWeg;
+        d.popupWeg = popupWegVorschlag();
+        d.nummer = ++dialogNummer_;
+        dialoge_.push_front(std::move(d));
     }
     // Gespeicherter Schluessel: beim Start bei RA pruefen und damit anmelden.
     if (settings_.save_login && !settings_.user.empty() && !settings_.token.empty()) onLogin();
@@ -380,7 +389,84 @@ void LeerlaufSchliessen() {
 // Achievement-Liste
 // ============================================================================
 
+// Vorauswahl fuer den Popup-Weg aus den bisherigen Schaltern.
+int App::popupWegVorschlag() const {
+    if (settings_.popup_ossc && ossc::verfuegbar()) return 1;
+    return settings_.popup_in_game ? 2 : 3;
+}
+
+// Drei Wege mit kurzer Erklaerung; ohne OSSC-Teil im Bau nur zwei.
+void App::PopupWegAuswahl(int* weg, bool hinweis) {
+    const float s = dpi_;
+    const float breite = 400 * s;
+    auto eintrag = [&](int wert, const char* name, const char* text) {
+        ImGui::RadioButton(name, weg, wert);
+        if (text) {
+            ImGui::Indent(26 * s);
+            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + breite);
+            ImGui::PushStyleColor(ImGuiCol_Text, V(Rgb(0xaaaaaa)));
+            ImGui::TextUnformatted(text);
+            ImGui::PopStyleColor();
+            ImGui::PopTextWrapPos();
+            ImGui::Unindent(26 * s);
+        }
+    };
+    if (ossc::verfuegbar()) {
+        ImGui::RadioButton(T("Über das OSSC (RAW-BEAM)"), weg, 1);
+        ImGui::Indent(26 * s);
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + breite);
+        ImGui::PushStyleColor(ImGuiCol_Text, V(Rgb(0xffc020)));
+        ImGui::TextUnformatted((std::string("\xE2\x98\x85 ") + T("Popups ohne Pause, direkt im Bild des OSSC")).c_str());
+        ImGui::TextUnformatted((std::string("\xE2\x98\x85 ") + T("OK auf der OSSC-Fernbedienung zeigt die Achievement-Liste im Spiel")).c_str());
+        ImGui::PopStyleColor();
+        ImGui::PushStyleColor(ImGuiCol_Text, V(Rgb(0xaaaaaa)));
+        ImGui::TextUnformatted(T("Braucht ein OSSC mit RAW-BEAM-Firmware und einen USB-Blaster."));
+        ImGui::PopStyleColor();
+        ImGui::PopTextWrapPos();
+        if (ImGui::TextLink(T("Anleitung: so wird der USB-Blaster angeschlossen")))
+            plattform::UrlOeffnen("https://liquid-wq.github.io/raw-beam/setup.html#blaster");
+        // Probe nur in den Optionen: bei der ersten Frage ist meist noch nichts angeschlossen.
+        if (!hinweis) {
+            ImGui::SameLine(0, 12 * s);
+            if (ImGui::SmallButton(T("Testen"))) ossc::testen();
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Sendet eine Probe-Einblendung an das OSSC."));
+        }
+        ImGui::Unindent(26 * s);
+    }
+    eintrag(2, T("Im Spiel über das EverDrive"),
+            T("Für alle ohne OSSC: ein Banner im Bild der Konsole. Das Spiel hält dafür etwa 3 Sekunden an "
+              "(Mega EverDrive CORE)."));
+    eintrag(3, T("Aus"), nullptr);
+    if (!hinweis) return;
+    ImGui::PushStyleColor(ImGuiCol_Text, V(Rgb(0xaaaaaa)));
+    ImGui::TextUnformatted(T("Lässt sich jederzeit unter Optionen ändern."));
+    ImGui::PopStyleColor();
+}
+
+// Kurzer Text zum Zustand der OSSC-Verbindung (Anzeige und Log).
+static const char* OsscText(ossc::Ergebnis e) {
+    switch (e) {
+    case ossc::Ergebnis::Gesendet:
+    case ossc::Ergebnis::Bereit:          return T("OSSC: verbunden");
+    case ossc::Ergebnis::KeinBlaster:     return T("OSSC: kein USB-Blaster angesteckt");
+    case ossc::Ergebnis::FalscherTreiber: return T("OSSC: USB-Blaster mit falschem Treiber (libusb-win32 nötig, z. B. mit Zadig)");
+    case ossc::Ergebnis::Belegt:          return T("OSSC: USB-Blaster von einem anderen Programm belegt");
+    case ossc::Ergebnis::KeinOssc:        return T("OSSC: keine Antwort - ist das OSSC eingeschaltet?");
+    case ossc::Ergebnis::KeineFirmware:   return T("OSSC: ohne RAW-BEAM-Firmware");
+    case ossc::Ergebnis::Unbekannt:       return T("OSSC: wird gesucht...");
+    default:                              return T("OSSC: Übertragung fehlgeschlagen.");
+    }
+}
+
 void App::rebuildAcList() {
+    // Achievement-Liste fuer das OSSC (OK auf der Fernbedienung zeigt sie im Bild)
+    if (ossc::verfuegbar()) {
+        std::vector<ossc::Eintrag> ev;
+        if (settings_.popup_ossc && game_)
+            for (const auto& ac : game_->achievements)
+                ev.push_back({ac.title, ac.points, ac.owned || ac.triggered, ac.desc});
+        ossc::liste(ev.empty() ? std::string() : game_->name, ev);
+    }
     liste_.clear();
     if (!game_ || game_->achievements.empty()) {
         ListZeile z;
@@ -1501,6 +1587,13 @@ void App::tryLoadGame(const std::string& md5) {
         } catch (...) {}
 
         game_ = g;
+        // Kurze Rueckmeldung im OSSC-Bild: Spiel erkannt
+        if (settings_.popup_ossc && ossc::verfuegbar()) {
+            int nOwned = 0;
+            for (const auto& a : g.achievements) if (a.owned) nOwned++;
+            ossc::status(g.name, std::to_string(g.achievements.size()) + " achievements, " +
+                                 std::to_string(nOwned) + " unlocked");
+        }
         {
             const int n = (int)g.raw_core;
             const int uns = (int)g.n_unsupported;
@@ -1646,7 +1739,7 @@ void App::onToggleMonitor() {
 
     w.startThread();
     monitoring_ = true;
-    edStatus_ = BEIDE(T("EverDrive wird beim Monitor-Start automatisch gesucht"));
+    edStatus_ = BEIDE(T("EverDrive verbunden - Monitor läuft"));
     monitorHint_ = BEIDE(std::string("\xE2\x9C\x93 ") + T("Verbunden ") + port);
     monitorHintFarbe_ = kOk;
     appendLog(BEIDE(T("Verbinde mit ") + port + " ..."));
@@ -1696,6 +1789,8 @@ void App::onWorkerUnlocked(const std::string& title, int points, long long achId
     // Der Ton erklingt mit der Einblendung, nicht schon beim Anstellen.
     popup::Zeigen(title, desc, points, png, T("ACHIEVEMENT FREIGESCHALTET!"), T("Pkt"), dpi_,
                   []() { playUnlockSound(); });
+    // Zusaetzlich im Bild des OSSC (laeuft im Hintergrund).
+    if (settings_.popup_ossc && ossc::verfuegbar()) ossc::zeigen(title, desc, points, T("Pkt"));
 
     // Diagnose: meldet, ob das Fenster wirklich erzeugt, positioniert und
     // sichtbar ist (ein Achievement wurde am 23.08. gebucht, ohne dass das
@@ -1844,6 +1939,11 @@ void App::autoZustand(int z, int zaehler) {
         if (!laeuft) spielSeitMs_ = 0;
         else if (spielSeitMs_ == 0) spielSeitMs_ = jetzt;
     }
+    // Kurze Rueckmeldung im OSSC-Bild: EverDrive im Menue erreichbar (bleibt stehen,
+    // bis das Spiel erkannt ist)
+    if (z == 1 && leerlauf_ != 1 && settings_.popup_ossc && ossc::verfuegbar())
+        ossc::status("Mega EverDrive connected", "Waiting for a game", true);
+    const bool geaendert = (z != leerlauf_);
     leerlauf_ = z;
     switch (z) {
         case 0: edStatus_ = BEIDE(T("Kein EverDrive gefunden - ist das USB-Kabel angeschlossen?")); break;
@@ -1855,6 +1955,11 @@ void App::autoZustand(int z, int zaehler) {
                                   : BEIDE(T("Spiel startet - warte, bis es läuft..."));
             break;
     }
+    // Ein neuer Zustand ersetzt alte Hinweise daneben (etwa "Verbindung verloren"),
+    // sonst stuende ein roter Fehler neben einer gruenen Anzeige.
+    if (geaendert && !monitoring_) { monitorHint_ = Zweisprachig(); monitorHintFarbe_ = 0; }
+    // Wechsel EverDrive angesteckt / abgezogen / Konsole aus auch im Log
+    if (geaendert && z != 2) appendLog(edStatus_);
     if (z == 2 && laeuft && !autoPause_ && jetzt - spielSeitMs_ >= 2500) {
         onToggleMonitor();
         // Kein Set / Erkennung gescheitert: fuer dieses Spiel nicht staendig neu
@@ -2103,7 +2208,8 @@ void App::ZeichneDialog() {
         case Dialog::Art::Optionen: titel = T("Optionen"); break;
         case Dialog::Art::Kofi: titel = T("Ko-fi"); break;
         case Dialog::Art::Nachricht: titel = T("Nachricht"); break;
-        case Dialog::Art::Ersteinrichtung: titel = "MEGA-RAW"; break;
+        case Dialog::Art::Ersteinrichtung:
+        case Dialog::Art::PopupWeg: titel = "MEGA-RAW"; break;
         default: titel = d.titel; break;
     }
     // Feste Kennung: der Titel darf sich aendern (Sprachwahl), ohne dass das
@@ -2112,7 +2218,7 @@ void App::ZeichneDialog() {
     if (!d.geoeffnet) {
         ImGui::OpenPopup(titel.c_str());
         d.geoeffnet = true;
-        if (d.art == Dialog::Art::Optionen) { d.sprache = i18n::Sprache(); d.popupImSpiel = settings_.popup_in_game; }
+        if (d.art == Dialog::Art::Optionen) { d.sprache = i18n::Sprache(); d.popupWeg = settings_.popup_weg ? settings_.popup_weg : popupWegVorschlag(); }
     }
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14 * s, 12 * s));
@@ -2122,7 +2228,8 @@ void App::ZeichneDialog() {
     // Optionen und Ko-fi bekommen ein X oben rechts (wie RAW-SNES). Das X
     // schliesst ohne zu speichern, wie Abbrechen.
     bool offen = true;
-    const bool mitX = d.art == Dialog::Art::Optionen || d.art == Dialog::Art::Kofi;
+    const bool mitX = d.art == Dialog::Art::Optionen || d.art == Dialog::Art::Kofi ||
+                      d.art == Dialog::Art::Nachricht;
     if (ImGui::BeginPopupModal(titel.c_str(), mitX ? &offen : nullptr,
                                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
         switch (d.art) {
@@ -2206,9 +2313,9 @@ void App::ZeichneDialog() {
                         ImGui::EndCombo();
                     }
                 }
-                ImGui::Checkbox(T("Achievement-Einblendung im Spiel"), &d.popupImSpiel);
-                if (ImGui::IsItemHovered())
-                    ImGui::SetTooltip("%s", T("Zeigt freigeschaltete Achievements direkt auf dem Fernseher an. Das Spiel hält dafür etwa 3 Sekunden an und läuft danach von selbst weiter (Mega EverDrive CORE)."));
+                ImGui::Dummy(ImVec2(0, 4 * s));
+                ImGui::TextUnformatted(T("Achievement-Popup auf dem Fernseher:"));
+                PopupWegAuswahl(&d.popupWeg, false);
                 ImGui::Dummy(ImVec2(0, 2 * s));
 
                 const float breit = std::max(300 * s, ImGui::GetContentRegionAvail().x);
@@ -2238,7 +2345,8 @@ void App::ZeichneDialog() {
                     // Den Neustart-Hinweis der Qt-Fassung braucht es deshalb nicht.
                     i18n::SpracheSetzen(d.sprache);
                     settings_.language = i18n::Sprache();
-                    settings_.popup_in_game = d.popupImSpiel;   // wirkt beim naechsten Monitorstart
+                    // Popup im Spiel wirkt beim naechsten Monitorstart, das OSSC sofort
+                    settings_.popupWegSetzen(d.popupWeg);
                     settings_.save(settingsPath_);
                     rebuildAcList();   // Zusaetze an den Achievements in der neuen Sprache
                     schliessen = true;
@@ -2252,6 +2360,23 @@ void App::ZeichneDialog() {
             case Dialog::Art::Katze:
                 schliessen = true;
                 break;
+            case Dialog::Art::PopupWeg: {
+                Zentriert(T("Neu in MEGA-RAW: Popups über das OSSC"), f_.fett, 15.0f, 0);
+                ImGui::Dummy(ImVec2(0, 6 * s));
+                ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 440 * s);
+                ImGui::TextUnformatted(T("Wie soll MEGA-RAW freigeschaltete Achievements auf dem Fernseher zeigen?"));
+                ImGui::PopTextWrapPos();
+                ImGui::Dummy(ImVec2(0, 4 * s));
+                PopupWegAuswahl(&d.popupWeg, true);
+                ImGui::Dummy(ImVec2(0, 8 * s));
+                if (Knoepfe(s, "OK", nullptr) == 1 || ImGui::IsKeyPressed(ImGuiKey_Enter)) {
+                    settings_.popupWegSetzen(d.popupWeg);
+                    settings_.save(settingsPath_);
+                    rebuildAcList();
+                    schliessen = true;
+                }
+                break;
+            }
             case Dialog::Art::Ersteinrichtung: {
                 // Wie RAW-TURN: beim allerersten Start zuerst die Sprache,
                 // dann der Weg zum Einrichten der SD-Karte.
@@ -2273,7 +2398,23 @@ void App::ZeichneDialog() {
                         i18n::SpracheSetzen(d.sprache);
                         settings_.language = i18n::Sprache();
                         settings_.save(settingsPath_);
-                        d.schritt = 1;
+                        d.popupWeg = popupWegVorschlag();
+                        d.schritt = ossc::verfuegbar() ? 1 : 2;
+                    }
+                } else if (d.schritt == 1) {
+                    Zentriert(T("Willkommen bei MEGA-RAW"), f_.fett, 15.0f, 0);
+                    ImGui::Dummy(ImVec2(0, 6 * s));
+                    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 440 * s);
+                    ImGui::TextUnformatted(T("Wie soll MEGA-RAW freigeschaltete Achievements auf dem Fernseher zeigen?"));
+                    ImGui::PopTextWrapPos();
+                    ImGui::Dummy(ImVec2(0, 4 * s));
+                    PopupWegAuswahl(&d.popupWeg, true);
+                    ImGui::Dummy(ImVec2(0, 8 * s));
+                    if (knopf(T("Weiter"))) {
+                        settings_.popupWegSetzen(d.popupWeg);
+                        settings_.save(settingsPath_);
+                        rebuildAcList();
+                        d.schritt = 2;
                     }
                 } else {
                     Zentriert(T("Willkommen bei MEGA-RAW"), f_.fett, 15.0f, 0);
@@ -2308,7 +2449,10 @@ void App::ZeichneDialog() {
     }
     ImGui::PopStyleVar();
 
-    if (mitX && !offen) schliessen = true;   // X: wie Abbrechen
+    if (mitX && !offen) {                    // X: wie Abbrechen
+        schliessen = true;
+        if (d.art == Dialog::Art::Nachricht) danach = d.ja;   // Nachricht gilt als gelesen
+    }
     if (schliessen) {
         dialoge_.pop_front();
         if (danach) danach();
@@ -2741,6 +2885,49 @@ void App::Zeichnen(ImVec2 pos, ImVec2 groesse) {
         for (auto& f : q) f();
     }
     autoStartPruefen();
+    // Nur Test (test.ini osscauto=N): alle N Sekunden (mindestens 7) das naechste
+    // Achievement des geladenen Spiels ueber das OSSC zeigen. Nur Anzeige, nichts
+    // wird bei RetroAchievements gebucht.
+    {
+        static int osscAutoS = -1;
+        static long long osscAutoNaechste = 0;
+        static size_t osscAutoIdx = 0;
+        if (osscAutoS < 0) {
+            osscAutoS = 0;
+            const std::string ini = LeseDatei(plattform::ExeOrdner() + "/test.ini");
+            const size_t p = ini.find("osscauto=");
+            if (p != std::string::npos) osscAutoS = std::max(7, std::atoi(ini.c_str() + p + 9));
+        }
+        if (osscAutoS > 0 && game_ && !game_->achievements.empty() && ossc::verfuegbar()) {
+            const long long jetzt = JetztMs();
+            if (jetzt >= osscAutoNaechste) {
+                osscAutoNaechste = jetzt + osscAutoS * 1000LL;
+                const auto& a = game_->achievements[osscAutoIdx++ % game_->achievements.size()];
+                ossc::zeigen(a.title, a.desc, a.points, T("Pkt"));
+            }
+        }
+    }
+    // Rueckmeldungen der OSSC-Einblendung.
+    // Ins Log nur, was sich aendert: Fehler einmal, bis die Verbindung wieder
+    // steht; Freischaltungen und der Test-Knopf immer.
+    if (ossc::verfuegbar()) {
+        ossc::aktiv(settings_.popup_ossc);
+        static int osscGemeldet = -1;   // zuletzt ins Log geschriebener Zustand
+        auto melden = [&](ossc::Ergebnis e) {
+            const int z = (e == ossc::Ergebnis::Gesendet) ? static_cast<int>(ossc::Ergebnis::Bereit)
+                                                           : static_cast<int>(e);
+            if (z == osscGemeldet) return;
+            osscGemeldet = z;
+            appendLog(BEIDE(OsscText(e)));
+        };
+        for (ossc::Ergebnis e : ossc::abholen()) {
+            if (e == ossc::Ergebnis::Gesendet) { melden(e); appendLog(BEIDE(T("OSSC: Einblendung gesendet."))); }
+            else if (e == ossc::Ergebnis::Bereit) { melden(e); appendLog(BEIDE(T("OSSC: Verbindung in Ordnung, Probe-Einblendung gesendet."))); }
+            else melden(e);
+        }
+        if (settings_.popup_ossc && ossc::zustand() != ossc::Ergebnis::Unbekannt) melden(ossc::zustand());
+        else osscGemeldet = -1;
+    }
     // Fertig geladene Badges als Textur hochladen (nur hier: OpenGL-Thread).
     {
         std::vector<BadgeErgebnis> fertig;
@@ -2892,8 +3079,22 @@ void App::Zeichnen(ImVec2 pos, ImVec2 groesse) {
         // Lange Statustexte brechen links vom Knopf um, statt ihn hinauszuschieben.
         const ImVec2 start = ImGui::GetCursorPos();
         ImGui::PushTextWrapPos(x0 + std::max(80 * s, innen - bw - 12 * s));
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(edStatus_.text().c_str());
+        // Farbiger Punkt vor dem Zustand: gruen verbunden, orange Konsole aus,
+        // rot nicht gefunden.
+        auto lampe = [&](ImU32 farbe, const char* text) {
+            ImGui::AlignTextToFramePadding();
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            const float r = 4.5f * s;
+            ImGui::GetWindowDrawList()->AddCircleFilled(
+                ImVec2(p.x + r, p.y + ImGui::GetFrameHeight() * 0.5f), r, farbe);
+            ImGui::Dummy(ImVec2(2 * r + 6 * s, ImGui::GetFrameHeight()));
+            ImGui::SameLine(0, 0);
+            ImGui::TextUnformatted(text);
+        };
+        const ImU32 kOrange = Rgb(0xffb454);
+        const ImU32 edFarbe = (monitoring_ || leerlauf_ == 1 || leerlauf_ == 2) ? kOk
+                            : leerlauf_ == 3 ? kOrange : kRot;
+        lampe(edFarbe, edStatus_.text().c_str());
         ImGui::SameLine(0, 12 * s);
         ImGui::PushStyleColor(ImGuiCol_Text, V(monitorHintFarbe_ ? monitorHintFarbe_ : kText));
         ImGui::TextUnformatted(monitorHint_.text().c_str());
@@ -2906,6 +3107,12 @@ void App::Zeichnen(ImVec2 pos, ImVec2 groesse) {
                 ImGui::SetTooltip("%s", T("Hardcore erfordert, dass In-Game-Menü (Savestates) UND Cheats "
                                           "im EverDrive-System-Menü abgeschaltet sind. Ist eines aktiv, "
                                           "läuft die Sitzung als Softcore. Wirkt ab dem nächsten Monitor-Start."));
+        }
+        // Zweite Zeile: Verbindung zum OSSC (nur mit eingeschalteter Option)
+        if (settings_.popup_ossc && ossc::verfuegbar()) {
+            const ossc::Ergebnis oz = ossc::zustand();
+            lampe(oz == ossc::Ergebnis::Bereit ? kOk : oz == ossc::Ergebnis::Unbekannt ? Rgb(0x888888) : kRot,
+                  OsscText(oz));
         }
         ImGui::PopTextWrapPos();
         const float yText = ImGui::GetCursorPosY();

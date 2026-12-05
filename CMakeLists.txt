@@ -60,6 +60,13 @@ else()
     set(ZUSATZ_SOURCE src/zusatz/zusatz_leer.cpp)
 endif()
 
+# Einblendung ueber das OSSC: ebenfalls eigene, nicht veroeffentlichte Datei.
+if(EXISTS "${CMAKE_SOURCE_DIR}/src/zusatz/ossc.cpp")
+    set(OSSC_SOURCE src/zusatz/ossc.cpp)
+else()
+    set(OSSC_SOURCE src/zusatz/ossc_leer.cpp)
+endif()
+
 set(CORE_SOURCES
     src/core/ra_engine.cpp
     src/core/ra_client.cpp
@@ -89,6 +96,7 @@ add_executable(mega_raw WIN32
     src/plattform.cpp
     ${CORE_SOURCES}
     ${ZUSATZ_SOURCE}
+    ${OSSC_SOURCE}
     "${MINIZ_DIR}/miniz.c"
     ${IMGUI_SOURCES}
 )
