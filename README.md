@@ -32,8 +32,6 @@ menu along.
 * **Sega CD games start normally.** Folders with Sega CD games stay free of the
   MEGA-RAW core, and a core that was already placed there is removed when you
   set up the SD card again.
-* **Main set for bonus-set ROMs.** If a ROM is listed only under a bonus set,
-  MEGA-RAW loads the main game.
 * **Mega EverDrive PRO:** new core for the PRO, please report how it works for
   you. The MEGA-RAW in-game menu is not available on the PRO yet.
 
@@ -194,8 +192,6 @@ Ingame-Menü für Speicherstände mit.
 * **Sega-CD-Spiele starten normal.** Ordner mit Sega-CD-Spielen bleiben ohne
   MEGA-RAW-Kern; ein dort schon liegender Kern wird beim erneuten Einrichten
   entfernt.
-* **Hauptset bei Bonusset-ROMs.** Ist eine ROM nur unter einem Bonusset
-  eingetragen, lädt MEGA-RAW das Hauptspiel.
 * **Mega EverDrive PRO:** neuer Kern für den PRO, bitte meldet, wie er bei euch
   läuft. Das MEGA-RAW-Ingame-Menü gibt es auf dem PRO noch nicht.
 
