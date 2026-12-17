@@ -739,13 +739,38 @@ void App::setupMapperIn(const std::string& rootStr, const std::vector<uint8_t>& 
             || p.find("/mega/mappers") != std::string::npos || p.find("/mega/sysdata") != std::string::npos;
     };
 
+    // Ordner mit Sega-CD-Spielen bekommen keinen Kern (siehe kCdExt); ein
+    // schon vorhandener MEGA-RAW-Kern wird dort entfernt.
+    static const std::set<std::string> cdExt = {".cue", ".iso", ".chd"};
     std::vector<fs::path> targets;
+    int cdOrdner = 0, cdWeg = 0;
     for (const fs::path& d : dirs) {
         if (istSystemordner(d)) continue;
+        bool rom = false, cd = false;
         for (const fs::path& f : DateienIn(d)) {
-            if (romExt.count(Kleinschrift(f.extension().u8string()))) { targets.push_back(d); break; }
+            const std::string e = Kleinschrift(f.extension().u8string());
+            if (romExt.count(e)) rom = true;
+            if (cdExt.count(e)) cd = true;
         }
+        if (cd) {
+            ++cdOrdner;
+            for (const char* k : {"mega-core.x25", "mega-pro.rbf"}) {
+                std::error_code ec;
+                const fs::path p = d / k;
+                if (fs::exists(p, ec) && UsbEigenerKern(fs::file_size(p, ec), {src.size(), proDaten().size()}) &&
+                    fs::remove(p, ec))
+                    ++cdWeg;
+            }
+            continue;
+        }
+        if (rom) targets.push_back(d);
     }
+    if (cdOrdner > 0)
+        appendLog(BEIDE(Fmt(T("%1 Ordner mit Sega-CD-Spielen bleiben ohne MEGA-RAW-Kern (CD-Spiele brauchen den Kern des EverDrive)."),
+                            {Zahl((long long)cdOrdner)})));
+    if (cdWeg > 0)
+        appendLog(BEIDE(Fmt(T("MEGA-RAW-Kern aus Ordnern mit Sega-CD-Spielen entfernt: %1 von %2 Datei(en)."),
+                            {Zahl(cdWeg), Zahl(cdWeg)})));
 
     if (targets.empty()) {
         Info(T("Mapper einrichten"), T("In diesem Verzeichnis wurden keine ROMs gefunden."));
@@ -804,6 +829,10 @@ void App::setupMapperIn(const std::string& rootStr, const std::vector<uint8_t>& 
 namespace {
 
 const std::set<std::string> kRomExt = {".md", ".bin", ".gen", ".smd", ".68k", ".sgd", ".zip", ".7z", ".rar"};
+// Sega-CD-Abbilder. Ein Ordner damit bekommt keinen Kern: der EverDrive
+// startet sonst auch die CD-Spiele darin mit dem Mega-Drive-Kern (schwarzes
+// Bild). Die .bin-Spuren der CD-Spiele zaehlen deshalb dort nicht als ROM.
+const std::set<std::string> kCdExt = {".cue", ".iso", ".chd"};
 const char* const kKernNamen[] = {"mega-core.x25", "mega-pro.rbf"};
 
 std::string UsbPfad(const std::string& eltern, const std::string& name) {
@@ -898,6 +927,8 @@ void App::einrichtenUsbSuchen(std::vector<uint8_t> core) {
         // jeder, in dem schon ein Kern liegt (sonst bliebe dort ein alter
         // Stand stehen, z. B. in ROMS selbst).
         std::vector<std::string> ziele;
+        std::vector<std::string> cdKerne;   // MEGA-RAW-Kerne in Ordnern mit Sega-CD-Spielen
+        int cdOrdner = 0;
         const std::vector<uint8_t> pro = proDaten();
         int schonAktuell = 0;   // Ordner, in denen die aktuellen Kerne schon liegen
         bool fehler = false;
@@ -912,7 +943,7 @@ void App::einrichtenUsbSuchen(std::vector<uint8_t> core) {
             if (c != 0) continue;
             ++gelesen;
             usbZaehler_ = gelesen;
-            bool ziel = false;
+            bool ziel = false, cd = false;
             for (const auto& e : l) {
                 if (e.ordner) {
                     if (tiefe < 8 && !UsbAusgenommen(pfad, e.name)) offen.push_back({UsbPfad(pfad, e.name), tiefe + 1});
@@ -920,6 +951,19 @@ void App::einrichtenUsbSuchen(std::vector<uint8_t> core) {
                 }
                 const std::string n = Kleinschrift(e.name);
                 if (kRomExt.count(UsbEndung(n)) || n == kKernNamen[0] || n == kKernNamen[1]) ziel = true;
+                if (kCdExt.count(UsbEndung(n))) cd = true;
+            }
+            if (cd) {
+                // Kein Kern in Ordner mit Sega-CD-Spielen; ein schon vorhandener
+                // MEGA-RAW-Kern wird nach der Bestaetigung entfernt.
+                ++cdOrdner;
+                for (const auto& e : l) {
+                    const std::string n = Kleinschrift(e.name);
+                    if (!e.ordner && (n == kKernNamen[0] || n == kKernNamen[1]) &&
+                        UsbEigenerKern(e.groesse, {core.size(), pro.size()}))
+                        cdKerne.push_back(UsbPfad(pfad, e.name));
+                }
+                continue;
             }
             if (!ziel) continue;
             // Liegen dort schon beide aktuellen Kerne (Inhalt verglichen - gleiche
@@ -947,14 +991,17 @@ void App::einrichtenUsbSuchen(std::vector<uint8_t> core) {
         usbEinrichtungLaeuft_ = false;
 
         const std::string anschluss = port;
-        Post([this, ziele, core, fehler, anschluss, schonAktuell]() {
+        Post([this, ziele, core, fehler, anschluss, schonAktuell, cdKerne, cdOrdner]() {
             if (fehler) {
                 Warnung(T("Mapper einrichten"),
                         T("Die SD-Karte ließ sich über USB nicht vollständig lesen. Es wurde nichts "
                           "geschrieben. Bitte das USB-Kabel kurz trennen und erneut versuchen."));
                 return;
             }
-            if (ziele.empty() && schonAktuell > 0) {
+            if (cdOrdner > 0)
+                appendLog(BEIDE(Fmt(T("%1 Ordner mit Sega-CD-Spielen bleiben ohne MEGA-RAW-Kern (CD-Spiele brauchen den Kern des EverDrive)."),
+                                    {Zahl((long long)cdOrdner)})));
+            if (ziele.empty() && schonAktuell > 0 && cdKerne.empty()) {
                 appendLog(BEIDE(Fmt(T("Alle %1 Ordner haben schon den aktuellen MEGA-RAW-Kern."),
                                     {Zahl((long long)schonAktuell)})));
                 Info(T("Mapper einrichten"),
@@ -962,7 +1009,7 @@ void App::einrichtenUsbSuchen(std::vector<uint8_t> core) {
                            "Es gibt nichts zu tun."), {Zahl((long long)schonAktuell)}));
                 return;
             }
-            if (ziele.empty()) {
+            if (ziele.empty() && cdKerne.empty()) {
                 Info(T("Mapper einrichten"), T("Auf der SD-Karte wurden keine ROMs gefunden."));
                 return;
             }
@@ -984,12 +1031,13 @@ void App::einrichtenUsbSuchen(std::vector<uint8_t> core) {
                               "unter Optionen > \"Mapper wiederherstellen\" zurückholen.\n\n"
                               "Mit OK geht es los."),
                             {Zahl((long long)ziele.size())}),
-                        anzeige, [this, ziele, core]() { einrichtenUsbSchreiben(ziele, core); });
+                        anzeige, [this, ziele, core, cdKerne]() { einrichtenUsbSchreiben(ziele, core, cdKerne); });
         });
     }).detach();
 }
 
-void App::einrichtenUsbSchreiben(std::vector<std::string> ziele, std::vector<uint8_t> core) {
+void App::einrichtenUsbSchreiben(std::vector<std::string> ziele, std::vector<uint8_t> core,
+                                 std::vector<std::string> cdKerne) {
     if (usbEinrichtungLaeuft_.exchange(true)) return;
     std::vector<std::pair<std::string, std::vector<uint8_t>>> kerne;
     kerne.push_back({kKernNamen[0], std::move(core)});
@@ -997,7 +1045,7 @@ void App::einrichtenUsbSchreiben(std::vector<std::string> ziele, std::vector<uin
     if (!pro.empty()) kerne.push_back({kKernNamen[1], std::move(pro)});
     appendLog(BEIDE(Fmt(T("Schreibe die Kerne in %1 Ordner..."), {Zahl((long long)ziele.size())})));
 
-    std::thread([this, ziele, kerne]() {
+    std::thread([this, ziele, kerne, cdKerne]() {
         auto ende = [this](const std::string& titel, const std::string& text, bool warnung) {
             usbEinrichtungLaeuft_ = false;
             Post([this, titel, text, warnung]() {
@@ -1016,6 +1064,14 @@ void App::einrichtenUsbSchreiben(std::vector<std::string> ziele, std::vector<uin
                    "Bitte Reset drücken und erneut einrichten."), true);
             return;
         }
+        // MEGA-RAW-Kerne aus Ordnern mit Sega-CD-Spielen entfernen.
+        int cdWeg = 0;
+        for (const std::string& k : cdKerne)
+            if (ed->loeschen(k) == 0) ++cdWeg;
+        if (!cdKerne.empty())
+            appendLog(BEIDE(Fmt(T("MEGA-RAW-Kern aus Ordnern mit Sega-CD-Spielen entfernt: %1 von %2 Datei(en)."),
+                                {Zahl(cdWeg), Zahl((long long)cdKerne.size())})));
+
 
         int ok = 0, fail = 0, saved = 0;
         bool abbruch = false;
@@ -1561,6 +1617,13 @@ void App::tryLoadGame(const std::string& md5) {
             statusText_ = BEIDE(T("GameID gefunden, aber kein Login -> kein Patch-Data-Abruf."));
             appendLog(BEIDE(T("Bitte zuerst einloggen, um das Achievement-Set zu laden.")));
             return;
+        }
+
+        // Multiset: gehoert der Hash zu einem Zusatzset, das Hauptspiel laden.
+        if (auto haupt = client_->ra_hauptspiel(md5, userBuf_, token_); haupt && *haupt != *gid) {
+            appendLog(BEIDE(Fmt(T("GameID %1 ist ein Zusatzset - lade das Hauptspiel %2."),
+                                {Zahl(*gid), Zahl(*haupt)})));
+            gid = haupt;
         }
 
         auto patch = client_->ra_patch(*gid, userBuf_, token_);
@@ -2786,7 +2849,7 @@ void App::sdTestUsb() {
 }
 
 // Testknopf: raeumt die Entwicklerkarte auf - alte Speicherstaende der
-// geteilten Slots in der Wurzel (rawslotN.sst/.dat, seit 04.09.2026 unbenutzt),
+// geteilten Slots in der Wurzel (rawslotN.sst/.dat, nicht mehr benutzt),
 // rawtest.txt, MEGA-RAW-TEST und gesicherte alte MEGA-RAW-Kerne in der
 // Sicherung (keine Originale). Nur im EverDrive-Menue, Liste + OK.
 void App::sdAufraeumenUsb() {

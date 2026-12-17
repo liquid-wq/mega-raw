@@ -29,6 +29,14 @@ public:
         // Wirft RateLimited weiter, wenn raise_limit=true und die Anfrage drosselt.
     std::optional<long long> ra_gameid(const std::string& md5, bool raise_limit);
 
+    // ra_hauptspiel(md5, user, token): Spielkennung des Hauptspiels laut
+    // Multiset-Abfrage (r=achievementsets, Set vom Typ "core"). Gehoert der
+    // Hash zu einem Zusatzset, liefert r=gameid nur dessen Kennung; diese
+    // Abfrage nennt das Hauptspiel. Leer bei Fehler oder ohne Hauptset.
+    // Wirft RateLimited weiter. Kein Zwischenspeicher.
+    std::optional<long long> ra_hauptspiel(const std::string& md5, const std::string& user,
+                                           const std::string& token);
+
     // ra_patch(gameid, user, token): liefert PatchData als Json oder leer.
     // Wirft RateLimited immer weiter.
     std::optional<Json> ra_patch(long long gameid, const std::string& user, const std::string& token);

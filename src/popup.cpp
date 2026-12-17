@@ -395,7 +395,7 @@ void Zeigen(const std::string& titel, const std::string& beschreibung, int punkt
     e.einheit = Breit(einheit);
     e.beimStart = std::move(beimStart);
 
-    // Abweichung zur Qt-Fassung (Wunsch des Nutzers): Kommt waehrend der
+    // Abweichung zur Qt-Fassung: Kommt waehrend der
     // Anzeige ein weiteres Achievement - zwei gleichzeitig oder direkt
     // hintereinander -, wird es danach gezeigt, statt das erste abzuschneiden.
     if (g_laeuft) g_warteschlange.push_back(std::move(e));

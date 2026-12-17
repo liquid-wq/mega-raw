@@ -3,7 +3,7 @@
 // Muster wie in der Qt-Fassung: Der deutsche Text steht im Quelltext und ist
 // zugleich der Schluessel. Englisch kommt aus i18n_tabelle.inc (unveraendert
 // aus der Qt-Fassung) und den Ergaenzungen in i18n.cpp, die weiteren Sprachen
-// aus i18n_<code>.inc (erzeugt von sprachen/erzeuge.py). Fehlt ein Eintrag,
+// aus i18n_<code>.inc. Fehlt ein Eintrag,
 // gilt der englische Text, fehlt auch der, der deutsche.
 //
 // Dear ImGui zeichnet jedes Bild neu und ruft T() dabei frisch auf. Ein

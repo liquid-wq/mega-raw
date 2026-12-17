@@ -32,6 +32,28 @@ std::optional<long long> RaClient::ra_gameid(const std::string& md5, bool raise_
     }
 }
 
+std::optional<long long> RaClient::ra_hauptspiel(const std::string& md5, const std::string& user,
+                                                const std::string& token) {
+    try {
+        Json d = request_({{"r", "achievementsets"}, {"m", md5}, {"u", user}, {"t", token}});
+        const Json* ok = d.find("Success");
+        if (!ok || ok->type() != Json::Type::Bool || !ok->as_bool()) return std::nullopt;
+        const Json* sets = d.find("Sets");
+        if (!sets || sets->type() != Json::Type::Array) return std::nullopt;
+        for (const auto& s : sets->items()) {
+            if (s.type() != Json::Type::Object) continue;
+            const Json* typ = s.find("Type");
+            if (!typ || typ->type() != Json::Type::String || typ->as_string() != "core") continue;
+            return falsy_or_none(s.find("GameId"));
+        }
+        return std::nullopt;
+    } catch (const RateLimited&) {
+        throw;
+    } catch (...) {
+        return std::nullopt;
+    }
+}
+
 std::optional<std::string> RaClient::ra_login(const std::string& user, const std::string& pw) {
     Json d = request_({{"r", "login2"}, {"u", user}, {"p", pw}});
     const Json* success = d.find("Success");

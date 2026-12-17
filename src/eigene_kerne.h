@@ -18,11 +18,21 @@ inline constexpr uint32_t kEigeneKernGroessen[] = {
     176327,   // Zwischenbau Sept. 2026, nur auf der Entwicklerkarte gefunden (ROMS-Wurzel)
     177659,   // Kern 138
     176099,   // Kern 139
+    178656,   // Kern 140 (Pad-Pruefung)
+    178267,   // Kern 141 (32X, Menue fuer 6-Tasten-Pads)
+    178746,   // Kern 141b (Selbstabfrage auch ohne 32X)
+    179608,   // Kern 141c (Selbstabfrage gesperrt, sobald Mitlesen geht)
+    178092,   // Kern 142 (Register nur sichern, wenn etwas zu tun ist)
     // mega-pro.rbf
     220813, 220974, 223174, 223221, 223612, 223708, 224012, 224047, 224677, 225001,
     225458,
     226104,   // PRO 138
     224985,   // PRO 139
+    226026,   // PRO 140 (Pad-Pruefung)
+    226699,   // PRO 141 (32X, Menue fuer 6-Tasten-Pads)
+    226615,   // PRO 141b (Selbstabfrage auch ohne 32X)
+    226986,   // PRO 141c (Selbstabfrage gesperrt, sobald Mitlesen geht)
+    228078,   // PRO 142 (Register nur sichern, wenn etwas zu tun ist)
 };
 
 }  // namespace megaraw

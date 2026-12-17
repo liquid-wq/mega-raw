@@ -1,4 +1,4 @@
-// ERZEUGT von sprachen/erzeuge.py aus sprachen/pt.json - nicht von Hand aendern.
+// Uebersetzungen (pt)
 {"Hardcore",
  "Hardcore"},
 {"Ko-fi",
@@ -543,3 +543,9 @@
  "Precisa de um OSSC com o firmware RAW-BEAM e um USB-Blaster."},
 {"Anleitung: so wird der USB-Blaster angeschlossen",
  "Guia: como conectar o USB-Blaster"},
+{"GameID %1 ist ein Zusatzset - lade das Hauptspiel %2.",
+ "GameID %1 é um subconjunto - carregando o jogo principal %2."},
+{"%1 Ordner mit Sega-CD-Spielen bleiben ohne MEGA-RAW-Kern (CD-Spiele brauchen den Kern des EverDrive).",
+ "%1 pasta(s) com jogos de Sega CD ficam sem o núcleo do MEGA-RAW (jogos de CD precisam do núcleo do EverDrive)."},
+{"MEGA-RAW-Kern aus Ordnern mit Sega-CD-Spielen entfernt: %1 von %2 Datei(en).",
+ "Núcleo do MEGA-RAW removido das pastas com jogos de Sega CD: %1 de %2 arquivo(s)."},

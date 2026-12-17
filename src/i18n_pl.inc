@@ -1,4 +1,4 @@
-// ERZEUGT von sprachen/erzeuge.py aus sprachen/pl.json - nicht von Hand aendern.
+// Uebersetzungen (pl)
 {"Hardcore",
  "Hardcore"},
 {"Ko-fi",
@@ -543,3 +543,9 @@
  "Wymaga OSSC z firmware RAW-BEAM i USB-Blastera."},
 {"Anleitung: so wird der USB-Blaster angeschlossen",
  "Instrukcja: jak podłączyć USB-Blaster"},
+{"GameID %1 ist ein Zusatzset - lade das Hauptspiel %2.",
+ "GameID %1 to zestaw dodatkowy - wczytuję grę główną %2."},
+{"%1 Ordner mit Sega-CD-Spielen bleiben ohne MEGA-RAW-Kern (CD-Spiele brauchen den Kern des EverDrive).",
+ "%1 folder(y) z grami Sega CD pozostaje bez rdzenia MEGA-RAW (gry CD potrzebują rdzenia EverDrive)."},
+{"MEGA-RAW-Kern aus Ordnern mit Sega-CD-Spielen entfernt: %1 von %2 Datei(en).",
+ "Usunięto rdzeń MEGA-RAW z folderów z grami Sega CD: %1 z %2 plik(ów)."},

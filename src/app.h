@@ -71,7 +71,8 @@ private:
     void onSetupMapper();
     // Einrichtung ohne Laufwerk: ueber USB, nur im EverDrive-Menue.
     void einrichtenUsbSuchen(std::vector<uint8_t> core);
-    void einrichtenUsbSchreiben(std::vector<std::string> ziele, std::vector<uint8_t> core);
+    void einrichtenUsbSchreiben(std::vector<std::string> ziele, std::vector<uint8_t> core,
+                                std::vector<std::string> cdKerne);
     void onSetupMapperLaufwerk(std::vector<uint8_t> src);
     std::atomic<bool> usbEinrichtungLaeuft_{false};
     // Fortschritt fuer das Warte-Fenster: Ordner gelesen bzw. geschrieben (von gesamt)
