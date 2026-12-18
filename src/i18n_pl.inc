@@ -549,3 +549,5 @@
  "%1 folder(y) z grami Sega CD pozostaje bez rdzenia MEGA-RAW (gry CD potrzebują rdzenia EverDrive)."},
 {"MEGA-RAW-Kern aus Ordnern mit Sega-CD-Spielen entfernt: %1 von %2 Datei(en).",
  "Usunięto rdzeń MEGA-RAW z folderów z grami Sega CD: %1 z %2 plik(ów)."},
+{"Werte-Auslesung: warte, bis das Spiel läuft ...",
+ "Odczyt wartości: czekam, aż gra ruszy ..."},

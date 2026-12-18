@@ -514,3 +514,5 @@
  "Continue?"},
 {"Zurücksetzen: %1 frühere(r) Kern(e) zurück, %2 MEGA-RAW-Mapper entfernt, %3 fehlgeschlagen.",
  "Restore: %1 previous core(s) put back, %2 MEGA-RAW mapper(s) removed, %3 failed."},
+{"Werte-Auslesung: warte, bis das Spiel läuft ...",
+ "Value readout: waiting for the game to run ..."},

@@ -6,5 +6,6 @@
 // 31: 2.1.0, Achievement-Einblendung im Spiel (CORE).
 // 32: 2.2.0, RAW-BEAM ueber USB-Blaster (Popups, Achievement-Liste), Statusanzeige.
 // 33: 2.2.1, Kern 142 (Neustart z. B. Comix Zone), Sega-CD-Ordner ohne Kern, Hauptspiel bei Zusatzset-Hash.
-#define MEGA_RAW_CPP_BUILD 33
-#define MEGA_RAW_VERSION "2.2.1"
+// 34: 2.2.2, Werte-Auslesung erst, wenn das Spiel Bilder liefert.
+#define MEGA_RAW_CPP_BUILD 34
+#define MEGA_RAW_VERSION "2.2.2"

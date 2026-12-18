@@ -25,6 +25,13 @@ menu along.
 
 ---
 
+## What's new in 2.2.2
+
+* **More games supported.** In some games, for example Thunder Force IV, no
+  achievements unlocked. MEGA-RAW now waits until the game is running before it
+  starts reading values. Until then the log shows "Value readout: waiting for
+  the game to run ...".
+
 ## What's new in 2.2.1
 
 * **Games keep running.** Some games, for example Comix Zone, restarted at busy
@@ -183,6 +190,13 @@ selbst, zeigt Achievements direkt im Fernsehbild und bringt ein eigenes
 Ingame-Menü für Speicherstände mit.
 
 **Projektseite: https://liquid-wq.github.io/mega-raw/**
+
+## Neu in 2.2.2
+
+* **Mehr Spiele unterstützt.** Bei manchen Spielen, zum Beispiel Thunder Force IV,
+  wurden keine Achievements freigeschaltet. MEGA-RAW wartet jetzt, bis das Spiel
+  läuft, und liest erst dann die Werte. Bis dahin steht im Log „Werte-Auslesung:
+  warte, bis das Spiel läuft ...“.
 
 ## Neu in 2.2.1
 

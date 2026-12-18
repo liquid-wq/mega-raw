@@ -130,6 +130,29 @@ bool warteKopieStatus(mdsnoop::MdSnoop& snoop, bool wirksam) {
     return false;
 }
 
+// Wartet, bis die Unterbrechung laeuft, an der der Leseweg haengt: der
+// VBlank- (B00A-B) bzw. bei hblank der HBlank-Zaehler (D0F7) bewegt sich.
+// Manche Spiele schalten den VBlank-Interrupt nach dem Start, auf dem
+// Titelbild oder beim Szenenwechsel ab und nutzen dort nur HBlank fuer
+// Bildeffekte (Thunder Force IV). Ein Leseweg, der in dieser Zeit
+// eingeschaltet wird, wird nie wirksam und gilt sonst faelschlich als
+// unbrauchbar; ein HBlank-Weg in einem solchen Spiel bringt es zum Absturz.
+// Rueckgabe: Wartezeit in ms, -1 wenn bis maxMs nichts kam.
+int warteAufBilder(mdsnoop::MdSnoop& snoop, int maxMs, const std::atomic<bool>& laeuft, bool hblank) {
+    const uint32_t reg = hblank ? mdsnoop::kHintCntOffset : 0xB00A;
+    const int len = hblank ? 1 : 2;
+    Uhr t;
+    t.start();
+    Bytes a = snoop.readReg(reg, len);
+    while (laeuft && t.elapsed() < maxMs) {
+        Schlafe(100);
+        const Bytes b = snoop.readReg(reg, len);
+        if (!a.empty() && !b.empty() && b != a) return (int)t.elapsed();
+        a = b;
+    }
+    return -1;
+}
+
 }  // namespace
 
 MonitorWorker::MonitorWorker(std::string port, Game game, std::string user, std::string token,
@@ -283,10 +306,22 @@ void MonitorWorker::richteKopieEin(mdsnoop::MdSnoop& snoop, const std::vector<ui
     bool ohneVblank = false;
     if (coreBuild_ >= mdsnoop::kHintBuild && vorgabe != "ALT") {
         try {
+            // Bis 60 s auf einen VBlank warten. Nur wenn in dieser Zeit keiner
+            // kommt, der HBlank aber laeuft, gilt das Spiel als ohne VBlank.
+            int w = warteAufBilder(snoop, 2000, running_, false);
+            if (w < 0) {
+                emitLog(BEIDE(T("Werte-Auslesung: warte, bis das Spiel läuft ...")));
+                Uhr gesamt;
+                gesamt.start();
+                while (running_ && w < 0 && gesamt.elapsed() < 58000) w = warteAufBilder(snoop, 2000, running_, false);
+                if (w >= 0) w = (int)gesamt.elapsed() + 2000;
+            }
+            bericht.push_back("vblank wait: " + (w < 0 ? std::string("none within 60 s") : Num(w) + " ms"));
+            diagZeile("WARTE VBlank vor der Pruefung: " + Num(w) + " ms");
             Bytes v1 = snoop.readReg(0xB00A, 2), h1 = snoop.readReg(mdsnoop::kHintCntOffset, 1);
             Schlafe(300);
             Bytes v2 = snoop.readReg(0xB00A, 2), h2 = snoop.readReg(mdsnoop::kHintCntOffset, 1);
-            ohneVblank = v1 == v2 && !h1.empty() && !h2.empty() && h1 != h2;
+            ohneVblank = w < 0 && v1 == v2 && !h1.empty() && !h2.empty() && h1 != h2;
             bericht.push_back("interrupts : vblank " + hexBytes(v1) + " -> " + hexBytes(v2) + ", hblank " +
                               hexBytes(h1) + " -> " + hexBytes(h2) +
                               (ohneVblank ? " (no vblank interrupt - using hblank)" : ""));
@@ -363,6 +398,22 @@ void MonitorWorker::richteKopieEin(mdsnoop::MdSnoop& snoop, const std::vector<ui
                 }
                 snoop.resetMarks();
                 Schlafe(50);
+                // Erst einschalten, wenn das Spiel gerade Bilder liefert
+                // (ohne Zeitgrenze: auf Titelbild oder im Menue liefert manches
+                // Spiel minutenlang keinen VBlank; der Weg ist dann nicht
+                // unbrauchbar, sondern noch nicht pruefbar)
+                if (coreBuild_ >= mdsnoop::kHintBuild) {
+                    Uhr gesamt;
+                    gesamt.start();
+                    bool gemeldet = false;
+                    while (running_ && warteAufBilder(snoop, 2000, running_, v.hint) < 0) {
+                        if (!gemeldet) {
+                            emitLog(BEIDE(T("Werte-Auslesung: warte, bis das Spiel läuft ...")));
+                            gemeldet = true;
+                        }
+                    }
+                    diagZeile("WARTE Bilder vor Modus " + name + ": " + Num(gesamt.elapsed()) + " ms");
+                }
                 snoop.cpyEnable(true, v.ring, p.rsz, v.post, v.hint);
                 if (!warteKopieStatus(snoop, true)) grund = T("Cartridge reagiert nicht (Einschalten)");
                 else if (v.ring && (snoop.cpyStatus() & 0x78) != (0x08 | (p.rsz << 4) | (v.post ? 0x40 : 0)))

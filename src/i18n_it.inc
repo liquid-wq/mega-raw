@@ -549,3 +549,5 @@
  "%1 cartella/e con giochi Sega CD restano senza il core MEGA-RAW (i giochi CD richiedono il core dell'EverDrive)."},
 {"MEGA-RAW-Kern aus Ordnern mit Sega-CD-Spielen entfernt: %1 von %2 Datei(en).",
  "Core MEGA-RAW rimosso dalle cartelle con giochi Sega CD: %1 di %2 file."},
+{"Werte-Auslesung: warte, bis das Spiel läuft ...",
+ "Lettura dei valori: in attesa che il gioco parta ..."},
