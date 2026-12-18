@@ -27,10 +27,11 @@ menu along.
 
 ## What's new in 2.2.2
 
-* **More games supported.** In some games, for example Thunder Force IV, no
-  achievements unlocked. MEGA-RAW now waits until the game is running before it
-  starts reading values. Until then the log shows "Value readout: waiting for
-  the game to run ...".
+* **RAM monitoring starts reliably.** In rare cases, for example Thunder Force
+  IV, the RAM monitoring did not start. MEGA-RAW now waits until the game is
+  running and then starts it. Until then the log shows "Value readout: waiting
+  for the game to run ...". Tested on the Mega EverDrive CORE; on the PRO this
+  is still experimental.
 
 ## What's new in 2.2.1
 
@@ -193,10 +194,11 @@ Ingame-Menü für Speicherstände mit.
 
 ## Neu in 2.2.2
 
-* **Mehr Spiele unterstützt.** Bei manchen Spielen, zum Beispiel Thunder Force IV,
-  wurden keine Achievements freigeschaltet. MEGA-RAW wartet jetzt, bis das Spiel
-  läuft, und liest erst dann die Werte. Bis dahin steht im Log „Werte-Auslesung:
-  warte, bis das Spiel läuft ...“.
+* **RAM-Überwachung startet zuverlässig.** In seltenen Fällen, zum Beispiel bei
+  Thunder Force IV, startete die RAM-Überwachung nicht. MEGA-RAW wartet jetzt, bis
+  das Spiel läuft, und startet sie dann. Bis dahin steht im Log „Werte-Auslesung:
+  warte, bis das Spiel läuft ...“. Getestet auf dem Mega EverDrive CORE; auf dem
+  PRO ist das noch experimentell.
 
 ## Neu in 2.2.1
 
