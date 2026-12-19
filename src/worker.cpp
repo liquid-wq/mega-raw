@@ -1,3 +1,4 @@
+#include "interruptwahl.h"
 #include "worker.h"
 
 #include "hook_copy.h"
@@ -304,8 +305,33 @@ void MonitorWorker::richteKopieEin(mdsnoop::MdSnoop& snoop, const std::vector<ui
     // Moonwalker): der VBlank-Zaehler (B00A-B) steht, der HBlank-Zaehler
     // (D0F7) laeuft. Dann am HBlank-Vektor kopieren (ab Build 135).
     bool ohneVblank = false;
+    interruptwahl::Wahl wahl;
+    Uhr wahlUhr; wahlUhr.start();
+    // B001 Bit 5:4: VBlank-Vektor seit dem Laden des Kerns erfasst.
+    const bool historieLesbar = plattform_ == 1 && coreBuild_ == 142;
+    auto probe = [&]() {
+        interruptwahl::Probe p;
+        const Bytes s = snoop.readReg(mdsnoop::kStatOffset, 1);
+        const Bytes v = snoop.readReg(0xB00A, 2);
+        const Bytes h = snoop.readReg(mdsnoop::kHintCntOffset, 1);
+        p.gueltig = s.size() == 1 && v.size() == 2 && h.size() == 1 && (s[0] & 0xC0) == 0;
+        if (p.gueltig) { p.status = s[0]; p.v = (v[0] << 8) | v[1]; p.h = h[0]; }
+        return p;
+    };
+    auto waehlen = [&]() {
+        return interruptwahl::Warten(wahl, probe, [&]() { return (uint64_t)wahlUhr.elapsed(); },
+                                    [&]() { Schlafe(100); }, [&]() { return running_.load(); });
+    };
     if (coreBuild_ >= mdsnoop::kHintBuild && vorgabe != "ALT") {
         try {
+            if (historieLesbar) {
+                emitLog(BEIDE(T("Werte-Auslesung: warte, bis das Spiel läuft ...")));
+                const auto weg = waehlen();
+                if (weg == interruptwahl::Weg::Abbruch) return;
+                ohneVblank = weg == interruptwahl::Weg::HBlank;
+                diagZeile("Interruptwahl B001: " + std::string(ohneVblank ? "H" : "V") +
+                          " nach " + Num(wahlUhr.elapsed()) + " ms");
+            } else {
             // Bis 60 s auf einen VBlank warten. Nur wenn in dieser Zeit keiner
             // kommt, der HBlank aber laeuft, gilt das Spiel als ohne VBlank.
             int w = warteAufBilder(snoop, 2000, running_, false);
@@ -325,7 +351,8 @@ void MonitorWorker::richteKopieEin(mdsnoop::MdSnoop& snoop, const std::vector<ui
             bericht.push_back("interrupts : vblank " + hexBytes(v1) + " -> " + hexBytes(v2) + ", hblank " +
                               hexBytes(h1) + " -> " + hexBytes(h2) +
                               (ohneVblank ? " (no vblank interrupt - using hblank)" : ""));
-        } catch (...) {}
+            }
+        } catch (...) { throw; }
     }
 
     struct Versuch { int nr; bool ring; bool post; bool hint; };
@@ -406,12 +433,23 @@ void MonitorWorker::richteKopieEin(mdsnoop::MdSnoop& snoop, const std::vector<ui
                     Uhr gesamt;
                     gesamt.start();
                     bool gemeldet = false;
+                    if (historieLesbar) {
+                        const auto aktuell = waehlen();
+                        if (aktuell == interruptwahl::Weg::Abbruch) return;
+                        if ((aktuell == interruptwahl::Weg::HBlank) != v.hint) {
+                            // Noch nicht eingeschaltet: Programm fuer den neuen Weg neu vorbereiten.
+                            richteKopieEin(snoop, addrs, zuordnungOk);
+                            return;
+                        }
+                    } else {
                     while (running_ && warteAufBilder(snoop, 2000, running_, v.hint) < 0) {
                         if (!gemeldet) {
                             emitLog(BEIDE(T("Werte-Auslesung: warte, bis das Spiel läuft ...")));
                             gemeldet = true;
                         }
                     }
+                    }
+                    if (!running_) return;
                     diagZeile("WARTE Bilder vor Modus " + name + ": " + Num(gesamt.elapsed()) + " ms");
                 }
                 snoop.cpyEnable(true, v.ring, p.rsz, v.post, v.hint);

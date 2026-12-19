@@ -25,6 +25,23 @@ menu along.
 
 ---
 
+## What's new in 2.2.4
+
+* **Updates from within the tool.** Because of the current update frequency,
+  updating is now built into MEGA-RAW. When a new version is out, the notice
+  offers "Update now": MEGA-RAW downloads the new version, checks it, replaces
+  itself and restarts. Nothing has to be downloaded from GitHub by hand any
+  more; settings and login are kept. If the core on the SD card needs an
+  update, MEGA-RAW asks you to set up the mapper.
+* **Achievements unlock reliably.** In rare cases an achievement did not unlock
+  although it was earned, for example "Sliding Professional" in Gunstar Heroes.
+  It now unlocks.
+* **RAM monitoring starts in time.** In some games, for example Michael
+  Jackson's Moonwalker, the RAM monitoring started late, so early achievements
+  were missed. It now starts right at the beginning of the game.
+
+Tested on the Mega EverDrive CORE.
+
 ## What's new in 2.2.2
 
 * **RAM monitoring starts reliably.** In rare cases, for example Thunder Force
@@ -191,6 +208,24 @@ selbst, zeigt Achievements direkt im Fernsehbild und bringt ein eigenes
 Ingame-Menü für Speicherstände mit.
 
 **Projektseite: https://liquid-wq.github.io/mega-raw/**
+
+## Neu in 2.2.4
+
+* **Updates direkt im Tool.** Wegen der aktuellen Update-Häufigkeit ist die
+  Update-Möglichkeit jetzt in MEGA-RAW eingebaut. Ist eine neue Version
+  erschienen, bietet der Hinweis „Jetzt aktualisieren“ an: MEGA-RAW lädt die
+  neue Version herunter, prüft sie, ersetzt sich selbst und startet neu. Von
+  GitHub muss nichts mehr von Hand geladen werden; Einstellungen und Login
+  bleiben erhalten. Braucht der Kern auf der SD-Karte ein Update, bittet
+  MEGA-RAW darum, den Mapper einzurichten.
+* **Achievements werden zuverlässig freigeschaltet.** In seltenen Fällen wurde
+  ein Achievement nicht freigeschaltet, obwohl es erreicht war, zum Beispiel
+  „Sliding Professional“ in Gunstar Heroes. Es wird jetzt freigeschaltet.
+* **RAM-Überwachung startet rechtzeitig.** Bei manchen Spielen, zum Beispiel
+  Michael Jackson's Moonwalker, startete die RAM-Überwachung spät, sodass frühe
+  Achievements verpasst wurden. Sie startet jetzt gleich zu Spielbeginn.
+
+Getestet auf dem Mega EverDrive CORE.
 
 ## Neu in 2.2.2
 

@@ -1,3 +1,5 @@
+#include "mapperpruefung.h"
+#include "direktupdate.h"
 #include "app.h"
 
 #include "archiv.h"
@@ -228,6 +230,8 @@ void App::Starten() {
     if (settings_.save_login && !settings_.user.empty() && !settings_.token.empty()) onLogin();
     // Update-Check 2s nach Start (blockiert die Oberflaeche nicht)
     checkForUpdate();
+    if (direktupdate::Zurueckgerollt())
+        Warnung(T("Update verfügbar"), T("Das Update konnte nicht gestartet werden. Die bisherige Version wurde wiederhergestellt."));
 }
 
 void App::Post(std::function<void()> f) {
@@ -247,7 +251,7 @@ void App::checkForUpdate() {
     hilfsThreads_.emplace_back([ziel]() {
         ::Sleep(2000);
         std::string body;
-        if (!http_get("liquid-wq.github.io", "/data/version_fpga.txt", 8000, "MEGA-RAW-UpdateCheck", &body)) return;
+        if (!http_get("raw-tools.de", "/data/version_fpga.txt", 8000, "MEGA-RAW-UpdateCheck", &body)) return;
         size_t a = 0;
         while (a < body.size() && (unsigned char)body[a] <= ' ') ++a;
         size_t e = a;
@@ -257,13 +261,28 @@ void App::checkForUpdate() {
         if (e == a || r != body.size()) return;     // toInt(&ok): nur eine Zahl
         const int remote = std::atoi(body.substr(a, e - a).c_str());
         if (remote <= MEGA_RAW_CPP_BUILD) return;
+        // Versionsname (z. B. "2.2.3") aus einer eigenen Datei; version_fpga.txt
+        // bleibt eine reine Zahl, sonst erkennen aeltere Fassungen kein Update.
+        std::string name;
+        std::string nb;
+        if (http_get("raw-tools.de", "/data/version_fpga_name.txt", 8000, "MEGA-RAW-UpdateCheck", &nb)) {
+            size_t p = 0;
+            while (p < nb.size() && (unsigned char)nb[p] <= ' ') ++p;
+            size_t q = p;
+            while (q < nb.size() && ((nb[q] >= '0' && nb[q] <= '9') || nb[q] == '.')) ++q;
+            size_t r2 = q;
+            while (r2 < nb.size() && (unsigned char)nb[r2] <= ' ') ++r2;
+            if (q > p && q - p <= 12 && r2 == nb.size()) name = nb.substr(p, q - p);
+        }
         std::lock_guard<std::mutex> l(ziel->m);
         if (!ziel->app) return;
         App* app = ziel->app;
-        ziel->auftraege.push_back([app, remote]() {
-            app->Info(T("Update verfügbar"),
-                      Fmt(T("Eine neue Version ist verfügbar (Build %1, du hast Build %2).\n\nBesuche die Support-Seite zum Download."),
-                          {Zahl(remote), Zahl(MEGA_RAW_CPP_BUILD)}));
+        ziel->auftraege.push_back([app, name, remote]() {
+            Dialog d; d.art = Dialog::Art::Update; d.titel = T("Update verfügbar");
+            d.text = name.empty() ? Fmt(T("Eine neue Version ist verfügbar, du hast %1.\n\nBesuche die Support-Seite zum Download."), {std::string(MEGA_RAW_VERSION)})
+                                 : Fmt(T("MEGA-RAW %1 ist erschienen, du hast %2."), {name, std::string(MEGA_RAW_VERSION)});
+            if (!name.empty()) d.ja = [app, name, remote]() { app->direktAktualisieren(name, remote); };
+            d.nummer = ++app->dialogNummer_; app->dialoge_.push_back(std::move(d));
         });
     });
     NachrichtHolen();
@@ -281,7 +300,7 @@ void App::NachrichtHolen() {
     hilfsThreads_.emplace_back([ziel, gelesen]() {
         ::Sleep(2500);
         std::string body;
-        if (!http_get("liquid-wq.github.io", "/data/nachricht_megaraw.json", 8000, "MEGA-RAW-Nachricht", &body))
+        if (!http_get("raw-tools.de", "/data/nachricht_megaraw.json", 8000, "MEGA-RAW-Nachricht", &body))
             return;
         // Eine mit Stueckliste (BOM) gespeicherte Datei trotzdem lesen.
         if (body.size() >= 3 && (unsigned char)body[0] == 0xEF && (unsigned char)body[1] == 0xBB &&
@@ -1915,7 +1934,7 @@ void App::onWorkerFinished() {
 // dann Build-Byte des Kerns, und nur mit unserem Kern die Bildzaehler.
 void App::autoStartPruefen() {
     g_vorFindEverdrive = LeerlaufSchliessen;   // jeder andere Zugriff gibt den Anschluss frei
-    if (monitoring_ || token_.empty() || probeLaeuft_ || usbEinrichtungLaeuft_) return;
+    if (updateLaeuft_ || monitoring_ || token_.empty() || probeLaeuft_ || usbEinrichtungLaeuft_) return;
     const long long jetzt = JetztMs();
     if (jetzt < naechsteProbeMs_) return;
     naechsteProbeMs_ = jetzt + 3000;
@@ -2296,6 +2315,14 @@ void App::ZeichneDialog() {
     if (ImGui::BeginPopupModal(titel.c_str(), mitX ? &offen : nullptr,
                                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
         switch (d.art) {
+            case Dialog::Art::Update: {
+                ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 440 * s);
+                ImGui::TextUnformatted(d.text.c_str()); ImGui::PopTextWrapPos();
+                if (d.ja && ImGui::Button(T("Jetzt aktualisieren"))) { danach = d.ja; schliessen = true; }
+                if (d.ja) ImGui::SameLine();
+                if (ImGui::Button(T("Später")) || ImGui::IsKeyPressed(ImGuiKey_Escape)) schliessen = true;
+                break;
+            }
             case Dialog::Art::Info:
             case Dialog::Art::Warnung:
             case Dialog::Art::Frage: {
@@ -2938,6 +2965,7 @@ void App::sdAufraeumenUsb() {
 }
 
 void App::Zeichnen(ImVec2 pos, ImVec2 groesse) {
+    mapperNachUpdate();
     // Auftraege aus Worker und Hilfsthreads.
     {
         std::vector<std::function<void()>> q;
@@ -2947,7 +2975,7 @@ void App::Zeichnen(ImVec2 pos, ImVec2 groesse) {
         }
         for (auto& f : q) f();
     }
-    autoStartPruefen();
+    if (!updateLaeuft_) autoStartPruefen();
     // Nur Test (test.ini osscauto=N): alle N Sekunden (mindestens 7) das naechste
     // Achievement des geladenen Spiels ueber das OSSC zeigen. Nur Anzeige, nichts
     // wird bei RetroAchievements gebucht.
@@ -3025,6 +3053,7 @@ void App::Zeichnen(ImVec2 pos, ImVec2 groesse) {
                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 
     ImGui::PopStyleVar(2);   // FramePadding und Rahmen der Menueleiste
+    ImGui::BeginDisabled(updateLaeuft_);
     ZeichneMenue();
 
     // Pixelart (Jason) ueber dem Copyright-Hinweis, 53 hoch.
@@ -3206,6 +3235,7 @@ void App::Zeichnen(ImVec2 pos, ImVec2 groesse) {
     const float rest = ImGui::GetContentRegionAvail().y - logHoehe - ImGui::GetStyle().ItemSpacing.y - 8 * s;
     ZeichneListe(std::max(60 * s, rest));
     ZeichneLog(logHoehe);
+    ImGui::EndDisabled();
 
     ImGui::End();
     ImGui::PopStyleVar(2);
@@ -3276,6 +3306,81 @@ void App::ZeichneKatze(const char* id) {
     if (ImGui::Button(T("OK"), ImVec2(-FLT_MIN, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape))
         ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
+}
+
+
+void App::direktAktualisieren(std::string version, int build) {
+    if (updateLaeuft_ || usbEinrichtungLaeuft_ || probeLaeuft_) {
+        Info(T("Update verfügbar"), T("Bitte warten, bis der laufende Vorgang beendet ist."));
+        return;
+    }
+    stopMonitorIfRunning();
+    autoPause_ = true;
+    updateLaeuft_ = true;
+    settings_.save(settingsPath_);
+    appendLog(BEIDE(T("Update wird heruntergeladen und geprüft ...")));
+    auto ziel = post_;
+    hilfsThreads_.emplace_back([ziel, version, build]() {
+        bool ok = false;
+        try { direktupdate::Vorbereiten(version, build); ok = true; }
+        catch (...) {}
+        std::lock_guard<std::mutex> l(ziel->m);
+        if (!ziel->app) return;
+        App* app = ziel->app;
+        ziel->auftraege.push_back([app, ok]() {
+            app->updateLaeuft_ = false;
+            if (ok) ::PostMessageW((HWND)app->fenster_, WM_CLOSE, 0, 0);
+            else app->Warnung(T("Update verfügbar"),
+                T("Das Update konnte nicht vorbereitet werden. Die bisherige Version bleibt erhalten. Bitte später erneut versuchen oder das Release von der Support-Seite herunterladen."));
+        });
+    });
+}
+
+void App::mapperNachUpdate() {
+    if (updateLaeuft_ || mapperPruefungLaeuft_ || monitoring_ || probeLaeuft_ || usbEinrichtungLaeuft_ ||
+        leerlauf_ != 1 || JetztMs() < mapperPruefungAb_ || !direktupdate::MapperOffen()) return;
+    mapperPruefungAb_ = JetztMs() + 30000;
+    mapperPruefungLaeuft_ = true;
+    usbEinrichtungLaeuft_ = true;
+    // Verglichen wird mit den mitgelieferten Ressourcen, nicht mit alten Dateien daneben.
+    std::vector<uint8_t> core, pro;
+    const void* d = nullptr; size_t n = 0;
+    if (bilder::Ressource(kCoreRessource, &d, &n)) core.assign((const uint8_t*)d, (const uint8_t*)d+n);
+    if (bilder::Ressource(kProRessource, &d, &n)) pro.assign((const uint8_t*)d, (const uint8_t*)d+n);
+    auto ziel = post_;
+    hilfsThreads_.emplace_back([ziel, core, pro]() {
+        bool verschieden=false, vollstaendig=true, gefunden=false;
+        try {
+            auto [ed, port] = find_everdrive();
+            if (!ed || UsbSpielLaeuft(*ed) || core.empty() || pro.empty()) vollstaendig=false;
+            else {
+                auto ergebnis = mapperpruefung::Pruefen(core, pro,
+                    [&](const std::string& pfad, std::vector<mapperpruefung::Eintrag>& out) {
+                        std::vector<EdSerial::Eintrag> l;
+                        if(ed->ordnerListe(pfad,l)!=0)return false;
+                        for(auto& e:l)out.push_back({e.name,e.groesse,e.ordner});
+                        return true;
+                    },
+                    [&](const std::string& pfad,uint32_t n,Bytes& bytes){return ed->dateiLesen(pfad,n,bytes)==0;},
+                    [](const std::string& p,const std::string& n){return UsbAusgenommen(p,n);},
+                    [](const std::string& ext){return kRomExt.count(ext)!=0;},
+                    [](const std::string& ext){return kCdExt.count(ext)!=0;});
+                verschieden=ergebnis==mapperpruefung::Ergebnis::Abweichend;
+                vollstaendig=gefunden=ergebnis==mapperpruefung::Ergebnis::Gleich;
+                ed->close();
+            }
+        } catch (...) {vollstaendig=false;}
+        std::lock_guard<std::mutex> l(ziel->m);
+        if(!ziel->app)return;
+        App* app=ziel->app;
+        ziel->auftraege.push_back([app,verschieden,vollstaendig,gefunden]() {
+            app->mapperPruefungLaeuft_=false; app->usbEinrichtungLaeuft_=false;
+            if(verschieden) {
+                app->Info(T("Mapper einrichten"),T("Bitte Mapper auf SD-Karte einrichten"));
+                direktupdate::MapperErledigt();
+            } else if(vollstaendig&&gefunden) direktupdate::MapperErledigt();
+        });
+    });
 }
 
 }  // namespace megaraw

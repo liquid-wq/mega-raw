@@ -551,3 +551,21 @@
  "Cœur MEGA-RAW retiré des dossiers contenant des jeux Sega CD : %1 sur %2 fichier(s)."},
 {"Werte-Auslesung: warte, bis das Spiel läuft ...",
  "Lecture des valeurs : attente du lancement du jeu ..."},
+{"MEGA-RAW %1 ist erschienen, du hast %2.\n\nBesuche die Support-Seite zum Download.",
+ "MEGA-RAW %1 est disponible, tu as la %2.\n\nVa sur la page d'assistance pour la télécharger."},
+{"Eine neue Version ist verfügbar, du hast %1.\n\nBesuche die Support-Seite zum Download.",
+ "Une nouvelle version est disponible, tu as la %1.\n\nVa sur la page d'assistance pour la télécharger."},
+
+{"Jetzt aktualisieren", "Mettre à jour maintenant"},
+
+{"MEGA-RAW %1 ist erschienen, du hast %2.", "MEGA-RAW %1 est disponible ; vous avez la version %2."},
+
+{"Bitte warten, bis der laufende Vorgang beendet ist.", "Veuillez attendre la fin de l’opération en cours."},
+
+{"Update wird heruntergeladen und geprüft ...", "Téléchargement et vérification de la mise à jour ..."},
+
+{"Das Update konnte nicht vorbereitet werden. Die bisherige Version bleibt erhalten. Bitte später erneut versuchen oder das Release von der Support-Seite herunterladen.", "La mise à jour n’a pas pu être préparée. Votre version actuelle est conservée. Réessayez plus tard ou téléchargez la version depuis la page d’assistance."},
+
+{"Das Update konnte nicht gestartet werden. Die bisherige Version wurde wiederhergestellt.", "La mise à jour n’a pas pu démarrer. Votre version précédente a été restaurée."},
+
+{"Bitte Mapper auf SD-Karte einrichten", "Veuillez installer les mappers sur la carte SD"},

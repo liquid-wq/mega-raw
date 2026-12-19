@@ -107,6 +107,11 @@ private:
     void stopMonitorIfRunning();
     void rebuildAcList();
     void checkForUpdate();
+    void direktAktualisieren(std::string version, int build);
+    void mapperNachUpdate();
+    bool updateLaeuft_ = false, mapperPruefungLaeuft_ = false;
+    long long mapperPruefungAb_ = 0;
+
 
     // Der Kern, der auf die Karte kommt: mega-core.x25 neben der Exe, sonst
     // der eingebettete.
@@ -116,7 +121,7 @@ private:
 
     // ---------------- Dialoge (QMessageBox, QDialog) ----------------
     struct Dialog {
-        enum class Art { Info, Warnung, Frage, Optionen, Kofi, Katze, Nachricht, Ersteinrichtung, Bestaetigen, PopupWeg, };
+        enum class Art { Update, Info, Warnung, Frage, Optionen, Kofi, Katze, Nachricht, Ersteinrichtung, Bestaetigen, PopupWeg, };
         std::vector<std::string> liste;   // Bestaetigen: Zeilen in einem Rollbereich
         int schritt = 0;         // Ersteinrichtung: 0 Sprache, 1 Popup-Weg, 2 SD-Karte
         int popupWeg = 2;        // Optionen/Ersteinrichtung/PopupWeg: 1 OSSC, 2 im Spiel, 3 aus

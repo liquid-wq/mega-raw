@@ -26,3 +26,5 @@
 211 RCDATA "@ASSETS_DIR@/cat/cat11.png"
 
 300 RCDATA "@ASSETS_DIR@/jason_pixel.png"
+
+400 RCDATA "@CMAKE_BINARY_DIR@/erzeugt/update-id.txt"

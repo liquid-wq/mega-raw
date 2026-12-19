@@ -1,3 +1,4 @@
+#include "direktupdate.h"
 // MEGA-RAW FPGA -- RetroAchievements auf einem echten Mega Drive ueber die
 // Mega EverDrive.
 //
@@ -83,7 +84,8 @@ void AbsturzMelden(const char* ursache, unsigned long code, const void* adresse)
     }
     const std::string text = Fmt(T("Das Programm ist abgestürzt.\n\nEinzelheiten stehen in %1"),
                                  {plattform::Utf8(datei)});
-    ::MessageBoxW(nullptr, plattform::Breit(text).c_str(), L"MEGA-RAW FPGA", MB_ICONERROR | MB_TOPMOST);
+    if (!direktupdate::StartPruefung())
+        ::MessageBoxW(nullptr, plattform::Breit(text).c_str(), L"MEGA-RAW FPGA", MB_ICONERROR | MB_TOPMOST);
 }
 
 LONG WINAPI AufAbsturz(EXCEPTION_POINTERS* e) {
@@ -336,6 +338,8 @@ RECT Mittig(const RECT& flaeche, int b, int h) {
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
+    const int updateHelfer = direktupdate::HelferStart();
+    if (updateHelfer >= 0) return updateHelfer;
     ::SetUnhandledExceptionFilter(AufAbsturz);
     std::set_terminate(AufTerminate);
 
@@ -383,7 +387,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                                   introGeo.bottom - introGeo.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
     if (!CreateGlContext(hwnd)) {
-        ::MessageBoxW(nullptr, plattform::Breit(T("OpenGL-Kontext konnte nicht angelegt werden.")).c_str(),
+        if (!direktupdate::StartPruefung()) ::MessageBoxW(nullptr, plattform::Breit(T("OpenGL-Kontext konnte nicht angelegt werden.")).c_str(),
                       L"MEGA-RAW FPGA", MB_ICONERROR);
         ::DestroyWindow(hwnd);
         return 1;
@@ -481,6 +485,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
         ::glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());
         ::SwapBuffers(g_dc);
+        if (!imIntro) direktupdate::StartBestaetigen();
         if (!vsync) ::Sleep(10);
     }
 

@@ -180,14 +180,23 @@ Condition parse_condition(const std::string& cond_in) {
 
 std::vector<std::vector<Condition>> parse_memaddr(const std::string& memaddr) {
     std::vector<std::vector<Condition>> groups;
-    for (const auto& grp : split_S(memaddr)) {
+    const std::vector<std::string> teile = split_S(memaddr);
+    for (size_t gi = 0; gi < teile.size(); ++gi) {
         std::vector<Condition> conds;
-        for (const auto& c_raw : split_char(grp, '_')) {
+        for (const auto& c_raw : split_char(teile[gi], '_')) {
             std::string c = trim2(c_raw);
             if (!c.empty()) conds.push_back(parse_condition(c));
         }
-        if (!conds.empty()) groups.push_back(std::move(conds));
+        // Die Grundgruppe (Index 0) bleibt auch leer erhalten, wenn
+        // Alternativen folgen ("S<alt1>S<alt2>"): leer gilt als erfuellt,
+        // ausloesen genuegt dann EINE Alternative. Ohne sie rueckte die erste
+        // Alternative an die Stelle der Grundgruppe und beide muessten
+        // gleichzeitig zutreffen.
+        if (!conds.empty() || (gi == 0 && teile.size() > 1)) groups.push_back(std::move(conds));
     }
+    // Nur eine leere Grundgruppe (z. B. "S" ohne Inhalt): keine Bedingung,
+    // gilt wie bisher als nicht unterstuetzt statt als immer erfuellt.
+    if (groups.size() == 1 && groups[0].empty()) groups.clear();
     return groups;
 }
 

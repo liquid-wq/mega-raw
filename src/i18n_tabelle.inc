@@ -516,3 +516,23 @@
  "Restore: %1 previous core(s) put back, %2 MEGA-RAW mapper(s) removed, %3 failed."},
 {"Werte-Auslesung: warte, bis das Spiel läuft ...",
  "Value readout: waiting for the game to run ..."},
+{"MEGA-RAW %1 ist erschienen, du hast %2.\n\nBesuche die Support-Seite zum Download.",
+ "MEGA-RAW %1 is available, you have %2.\n\nVisit the support page to download."},
+{"Eine neue Version ist verfügbar, du hast %1.\n\nBesuche die Support-Seite zum Download.",
+ "A new version is available, you have %1.\n\nVisit the support page to download."},
+
+{"Jetzt aktualisieren", "Update now"},
+
+{"Später", "Later"},
+
+{"MEGA-RAW %1 ist erschienen, du hast %2.", "MEGA-RAW %1 is available; you have %2."},
+
+{"Bitte warten, bis der laufende Vorgang beendet ist.", "Please wait for the current operation to finish."},
+
+{"Update wird heruntergeladen und geprüft ...", "Downloading and checking the update ..."},
+
+{"Das Update konnte nicht vorbereitet werden. Die bisherige Version bleibt erhalten. Bitte später erneut versuchen oder das Release von der Support-Seite herunterladen.", "The update could not be prepared. Your current version is unchanged. Please try again later or download the release from the support page."},
+
+{"Das Update konnte nicht gestartet werden. Die bisherige Version wurde wiederhergestellt.", "The update could not start. Your previous version has been restored."},
+
+{"Bitte Mapper auf SD-Karte einrichten", "Please set up the mappers on the SD card"},

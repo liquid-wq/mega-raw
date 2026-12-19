@@ -36,6 +36,9 @@ endforeach()
 
 set(ASSETS_DIR "${CMAKE_SOURCE_DIR}/assets")
 configure_file(src/app.rc.in "${CMAKE_BINARY_DIR}/erzeugt/app.rc" @ONLY)
+file(STRINGS "${CMAKE_SOURCE_DIR}/src/version.h" VERSION_ZEILE REGEX "^#define MEGA_RAW_VERSION ")
+string(REGEX REPLACE "^#define MEGA_RAW_VERSION \"([^\"]+)\".*" "\\1" UPDATE_VERSION "${VERSION_ZEILE}")
+file(WRITE "${CMAKE_BINARY_DIR}/erzeugt/update-id.txt" "MEGA-RAW|${BUILD_NR}|${UPDATE_VERSION}")
 # Ninja sieht die eingebetteten Dateien sonst nicht: ein neuer Kern muss die
 # Ressource neu uebersetzen.
 set_source_files_properties("${CMAKE_BINARY_DIR}/erzeugt/app.rc" PROPERTIES
@@ -80,6 +83,7 @@ set(CORE_SOURCES
 add_executable(mega_raw WIN32
     src/main.cpp
     "${CMAKE_BINARY_DIR}/erzeugt/app.rc"
+    src/direktupdate.cpp
     src/app.cpp
     src/intro.cpp
     src/popup.cpp
@@ -119,6 +123,7 @@ target_compile_definitions(mega_raw PRIVATE
 target_link_libraries(mega_raw PRIVATE
     opengl32 gdi32 user32 shell32 comdlg32 dwmapi
     setupapi        # Auflisten der seriellen Anschluesse samt USB-Kennung
+    bcrypt
     winhttp         # HTTPS zu RetroAchievements
     gdiplus ole32   # PNG dekodieren, Freischalt-Einblendung
     winmm           # Freischalt-Ton
