@@ -28,7 +28,7 @@ menu along.
 ## What's new in 2.2.5
 
 * **Improved achievement engine.** Achievements are evaluated with an improved
-  engine, and more kinds of achievements are supported.
+  engine.
 * **Options at a glance.** The options are now a simple drop-down menu: popup,
   language and more, one click each.
 * **Messages in your language.** News inside MEGA-RAW can now appear in all seven
@@ -217,7 +217,7 @@ Ingame-Menü für Speicherstände mit.
 ## Neu in 2.2.5
 
 * **Verbesserte Achievement-Engine.** Achievements werden mit einer verbesserten
-  Engine ausgewertet, und mehr Arten von Achievements werden unterstützt.
+  Engine ausgewertet.
 * **Optionen auf einen Blick.** Die Optionen sind jetzt ein einfaches
   Aufklappmenü: Popup, Sprache und mehr, jeweils mit einem Klick.
 * **Nachrichten in deiner Sprache.** Neuigkeiten in MEGA-RAW können jetzt in allen
