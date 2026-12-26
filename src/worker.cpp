@@ -1008,7 +1008,7 @@ void MonitorWorker::start() {
                     }
                     for (auto& ac : game_.achievements) {
                         if (ac.triggered || ac.unsupported) continue;
-                        const bool hit = ac.rt->update(ram, prevRam_);
+                        const bool hit = ac.rt->update(ram);
                         if (!hit) continue;
                         ac.triggered = true;
                         zusatz_->freigeschaltet(ac.title);
@@ -1046,6 +1046,13 @@ void MonitorWorker::start() {
                                                   : std::string(T("Buchung fehlgeschlagen, Retry nötig"))})));
                         if (!client_->last_award_reply.empty())
                             emitLog(BEIDE(std::string(T("RA-Antwort: ")) + client_->last_award_reply));
+                    }
+                } else {
+                    // Erstes Bild: nur Ausgangswert fuer den Vergleich
+                    for (auto& ac : game_.achievements) {
+                        if (ac.triggered || ac.unsupported) continue;
+                        ac.rt->vorgaenger_vergessen();
+                        ac.rt->update(ram);
                     }
                 }
                 // Diagnose: einmal je Sekunde eine Zeile, mit den Zusatzadressen
@@ -1148,7 +1155,7 @@ void MonitorWorker::start() {
                     // fiel (z. B. Ringe 19 -> 23), fuer immer verloren.
                     if (ringLuecke_) {
                         for (auto& ac : game_.achievements)
-                            if (ac.rt) ac.rt->reset();
+                            if (ac.rt) ac.rt->treffer_loeschen();
                         ringLuecke_ = false;
                         ++diagRingResets_;
                     }
@@ -1163,7 +1170,7 @@ void MonitorWorker::start() {
                     if (ringSp_) {
                         // Reicht der Sicherungsbereich unter dem Stapelzeiger
                         // in eine ueberwachte Adresse, stammt deren Wert in
-                        // diesem Bild von uns - verwerfen.
+                        // diesem Bild vom Kopierprogramm - verwerfen.
                         uint32_t sp = ((uint32_t)bild[ringSp_] << 24) | ((uint32_t)bild[ringSp_ + 1] << 16)
                                     | ((uint32_t)bild[ringSp_ + 2] << 8) | bild[ringSp_ + 3];
                         sp &= 0xFFFFFF;

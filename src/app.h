@@ -121,10 +121,10 @@ private:
 
     // ---------------- Dialoge (QMessageBox, QDialog) ----------------
     struct Dialog {
-        enum class Art { Update, Info, Warnung, Frage, Optionen, Kofi, Katze, Nachricht, Ersteinrichtung, Bestaetigen, PopupWeg, };
+        enum class Art { Update, Info, Warnung, Frage, Kofi, Katze, Nachricht, Ersteinrichtung, Bestaetigen, PopupWeg, };
         std::vector<std::string> liste;   // Bestaetigen: Zeilen in einem Rollbereich
         int schritt = 0;         // Ersteinrichtung: 0 Sprache, 1 Popup-Weg, 2 SD-Karte
-        int popupWeg = 2;        // Optionen/Ersteinrichtung/PopupWeg: 1 OSSC, 2 im Spiel, 3 aus
+        int popupWeg = 2;        // Ersteinrichtung/PopupWeg: 1 OSSC, 2 im Spiel, 3 aus
         Art art = Art::Info;
         std::string titel, text;
         std::string link;        // Nachricht: optionaler Link (nur https)
@@ -132,7 +132,7 @@ private:
         std::function<void()> ja, nein;
         int nummer = 0;
         bool geoeffnet = false;
-        std::string sprache;     // Optionen: gewaehlte Sprache (Kennung)
+        std::string sprache;     // Ersteinrichtung: gewaehlte Sprache (Kennung)
     };
     void Info(const std::string& titel, const std::string& text, std::function<void()> ok = nullptr);
     void Warnung(const std::string& titel, const std::string& text);
@@ -141,8 +141,8 @@ private:
     void Bestaetigen(const std::string& titel, const std::string& text, std::vector<std::string> liste,
                      std::function<void()> ok);
     void ZeichneDialog();
-    // Auswahl des Popup-Wegs (Optionen, Ersteinrichtung, Frage nach dem Update)
-    void PopupWegAuswahl(int* weg, bool hinweis);
+    // Auswahl des Popup-Wegs (Ersteinrichtung, Frage nach dem Update)
+    void PopupWegAuswahl(int* weg);
     int popupWegVorschlag() const;
     // Nachricht an die Nutzer: data/nachricht_megaraw.json auf der Seite,
     // jede id nur einmal (settings.json "message_read").
@@ -161,6 +161,7 @@ private:
 
     // ---------------- Zeichnen ----------------
     void ZeichneMenue();
+    void ZeichneOptionen();
     void ZeichneKatze(const char* id);
     void ZeichneRam(float breite);
     void ZeichneListe(float hoehe);
@@ -177,7 +178,7 @@ private:
 
     std::string settingsPath_;
     Settings settings_;
-    bool katzeDirekt_ = false;     // Ko-fi im Menue: Katzenfenster oeffnen
+    bool katzeDirekt_ = false;     // Menue: Katzenfenster oeffnen
     bool ersterStart_ = false;   // noch keine settings.json -> Ersteinrichtung
     std::shared_ptr<RaCache> cache_;
     std::shared_ptr<RaClient> client_;

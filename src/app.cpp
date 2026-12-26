@@ -289,15 +289,19 @@ void App::checkForUpdate() {
 }
 
 // Datei auf der Seite, z. B.:
-//   { "id": 1, "de": "...", "en": "...", "link": "https://...",
+//   { "id": 1, "de": "...", "en": "...", "es": "...", "link": "https://...",
 //     "ab_build": 28, "bis_build": 40 }
 // id: fuer jede neue Nachricht hochzaehlen (0 oder fehlend = keine).
-// link, ab_build, bis_build: optional. Angezeigt wird reiner Text.
+// es, pt, fr, it, pl: optional, sonst Englisch.
+// link, ab_build, bis_build: optional. Angezeigt wird reiner Text. Beim ersten
+// Start gilt die aktuelle Nachricht als gelesen.
 // Unabhaengig von version_fpga.txt, die nur die Build-Nummer enthaelt.
 void App::NachrichtHolen() {
     auto ziel = post_;
     const long long gelesen = settings_.message_read;
-    hilfsThreads_.emplace_back([ziel, gelesen]() {
+    std::error_code ec;
+    const bool ersterStart = !fs::exists(fs::u8path(settingsPath_), ec);
+    hilfsThreads_.emplace_back([ziel, gelesen, ersterStart]() {
         ::Sleep(2500);
         std::string body;
         if (!http_get("raw-tools.de", "/data/nachricht_megaraw.json", 8000, "MEGA-RAW-Nachricht", &body))
@@ -308,6 +312,7 @@ void App::NachrichtHolen() {
             body.erase(0, 3);
         long long id = 0;
         std::string de, en, link;
+        std::map<std::string, std::string> weitere;
         try {
             Json j = Json::parse(body);
             if (j.type() != Json::Type::Object) return;
@@ -321,6 +326,12 @@ void App::NachrichtHolen() {
             };
             id = zahl("id", 0);
             if (id <= 0 || id == gelesen) return;
+            if (ersterStart) {
+                // gespeichert wird es mit der Ersteinrichtung
+                std::lock_guard<std::mutex> l(ziel->m);
+                if (App* app = ziel->app) ziel->auftraege.push_back([app, id]() { app->settings_.message_read = id; });
+                return;
+            }
             if (MEGA_RAW_CPP_BUILD < zahl("ab_build", 0) || MEGA_RAW_CPP_BUILD > zahl("bis_build", 1000000)) return;
             de = text("de");
             en = text("en");
@@ -329,19 +340,24 @@ void App::NachrichtHolen() {
             if (de.empty() && en.empty()) return;
             if (de.size() > 4000) de.resize(4000);
             if (en.size() > 4000) en.resize(4000);
+            for (const char* k : {"es", "pt", "fr", "it", "pl"}) {
+                std::string w = text(k);
+                if (!w.empty() && w.size() <= 4000) weitere[k] = std::move(w);
+            }
         } catch (...) {
             return;
         }
         std::lock_guard<std::mutex> l(ziel->m);
         if (!ziel->app) return;
         App* app = ziel->app;
-        ziel->auftraege.push_back([app, id, de, en, link]() {
+        ziel->auftraege.push_back([app, id, de, en, link, weitere]() {
             Dialog d;
             d.art = Dialog::Art::Nachricht;
             // Beide Sprachen mitgeben; angezeigt wird die eingestellte, fehlt
             // eine, die andere.
             d.text = de.empty() ? en : de;
             d.textEn = en.empty() ? de : en;
+            if (auto w = weitere.find(i18n::Sprache()); w != weitere.end()) d.textEn = w->second;
             d.link = link;
             d.nummer = ++app->dialogNummer_;
             d.ja = [app, id]() {
@@ -415,7 +431,7 @@ int App::popupWegVorschlag() const {
 }
 
 // Drei Wege mit kurzer Erklaerung; ohne OSSC-Teil im Bau nur zwei.
-void App::PopupWegAuswahl(int* weg, bool hinweis) {
+void App::PopupWegAuswahl(int* weg) {
     const float s = dpi_;
     const float breite = 400 * s;
     auto eintrag = [&](int wert, const char* name, const char* text) {
@@ -444,19 +460,12 @@ void App::PopupWegAuswahl(int* weg, bool hinweis) {
         ImGui::PopTextWrapPos();
         if (ImGui::TextLink(T("Anleitung: so wird der USB-Blaster angeschlossen")))
             plattform::UrlOeffnen("https://liquid-wq.github.io/raw-beam/setup.html#blaster");
-        // Probe nur in den Optionen: bei der ersten Frage ist meist noch nichts angeschlossen.
-        if (!hinweis) {
-            ImGui::SameLine(0, 12 * s);
-            if (ImGui::SmallButton(T("Testen"))) ossc::testen();
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Sendet eine Probe-Einblendung an das OSSC."));
-        }
         ImGui::Unindent(26 * s);
     }
-    eintrag(2, T("Im Spiel über das EverDrive"),
+    eintrag(2, T("Im Spiel über das EverDrive (nur CORE)"),
             T("Für alle ohne OSSC: ein Banner im Bild der Konsole. Das Spiel hält dafür etwa 3 Sekunden an "
               "(Mega EverDrive CORE)."));
     eintrag(3, T("Aus"), nullptr);
-    if (!hinweis) return;
     ImGui::PushStyleColor(ImGuiCol_Text, V(Rgb(0xaaaaaa)));
     ImGui::TextUnformatted(T("Lässt sich jederzeit unter Optionen ändern."));
     ImGui::PopStyleColor();
@@ -1347,7 +1356,7 @@ void App::onRestoreMappersLaufwerk() {
 
 void App::restoreIn(const std::string& rootStr) {
     // Unsere eigenen Dateien zum Vergleich - alles, was genauso gross ist,
-    // stammt von uns und darf entfernt werden, wenn es kein Original gab.
+    // stammt von MEGA-RAW und darf entfernt werden, wenn es kein Original gab.
     // Beide Kerne: mega-core.x25 (CORE) und mega-pro.rbf (PRO).
     const std::map<std::string, size_t> unsereGroesse = {
         {"mega-core.x25", coreDaten().size()}, {"mega-pro.rbf", proDaten().size()}};
@@ -1874,9 +1883,7 @@ void App::onWorkerUnlocked(const std::string& title, int points, long long achId
     // Zusaetzlich im Bild des OSSC (laeuft im Hintergrund).
     if (settings_.popup_ossc && ossc::verfuegbar()) ossc::zeigen(title, desc, points, T("Pkt"));
 
-    // Diagnose: meldet, ob das Fenster wirklich erzeugt, positioniert und
-    // sichtbar ist (ein Achievement wurde am 23.08. gebucht, ohne dass das
-    // Popup zu sehen war).
+    // Fuers Protokoll: ob das Fenster erzeugt, positioniert und sichtbar ist.
     {
         int x = 0, y = 0, w = 0, h = 0;
         const bool sichtbar = popup::Lage(&x, &y, &w, &h);
@@ -2241,8 +2248,7 @@ void Unterstrich(float s) {
 
 }  // namespace
 
-// Feste Kennungen der beiden Katzenfenster (aus den Optionen / ueber Ko-fi).
-static constexpr const char* kKatzeInnen = "###katze_innen";
+// Feste Kennung des Katzenfensters (aus den Optionen und ueber Ko-fi).
 static constexpr const char* kKatzeDirekt = "###katze_direkt";
 
 // Waehrend die SD-Karte ueber USB gelesen oder beschrieben wird: kleines
@@ -2287,7 +2293,6 @@ void App::ZeichneDialog() {
     const std::string id = "##dlg" + Zahl(d.nummer);
     std::string titel;
     switch (d.art) {
-        case Dialog::Art::Optionen: titel = T("Optionen"); break;
         case Dialog::Art::Kofi: titel = T("Ko-fi"); break;
         case Dialog::Art::Nachricht: titel = T("Nachricht"); break;
         case Dialog::Art::Ersteinrichtung:
@@ -2300,18 +2305,16 @@ void App::ZeichneDialog() {
     if (!d.geoeffnet) {
         ImGui::OpenPopup(titel.c_str());
         d.geoeffnet = true;
-        if (d.art == Dialog::Art::Optionen) { d.sprache = i18n::Sprache(); d.popupWeg = settings_.popup_weg ? settings_.popup_weg : popupWegVorschlag(); }
     }
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14 * s, 12 * s));
 
     bool schliessen = false;
     std::function<void()> danach;
-    // Optionen und Ko-fi bekommen ein X oben rechts (wie RAW-SNES). Das X
+    // Ko-fi und Nachricht bekommen ein X oben rechts (wie RAW-SNES). Das X
     // schliesst ohne zu speichern, wie Abbrechen.
     bool offen = true;
-    const bool mitX = d.art == Dialog::Art::Optionen || d.art == Dialog::Art::Kofi ||
-                      d.art == Dialog::Art::Nachricht;
+    const bool mitX = d.art == Dialog::Art::Kofi || d.art == Dialog::Art::Nachricht;
     if (ImGui::BeginPopupModal(titel.c_str(), mitX ? &offen : nullptr,
                                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
         switch (d.art) {
@@ -2387,66 +2390,6 @@ void App::ZeichneDialog() {
                 if (r == 2 || ImGui::IsKeyPressed(ImGuiKey_Escape)) schliessen = true;
                 break;
             }
-            case Dialog::Art::Optionen: {
-                ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted(T("Sprache / Language:"));
-                ImGui::SameLine();
-                {
-                    // Jede Sprache in ihrem eigenen Namen.
-                    std::string anzeige = d.sprache;
-                    for (const i18n::SpracheInfo& si : i18n::Sprachen())
-                        if (d.sprache == si.kennung) anzeige = si.name;
-                    ImGui::SetNextItemWidth(170 * s);
-                    if (ImGui::BeginCombo("##sprache", anzeige.c_str())) {
-                        for (const i18n::SpracheInfo& si : i18n::Sprachen())
-                            if (ImGui::Selectable(si.name, d.sprache == si.kennung)) d.sprache = si.kennung;
-                        ImGui::EndCombo();
-                    }
-                }
-                ImGui::Dummy(ImVec2(0, 4 * s));
-                ImGui::TextUnformatted(T("Achievement-Popup auf dem Fernseher:"));
-                PopupWegAuswahl(&d.popupWeg, false);
-                ImGui::Dummy(ImVec2(0, 2 * s));
-
-                const float breit = std::max(300 * s, ImGui::GetContentRegionAvail().x);
-                bool speichern = false;
-                const int r = Knoepfe(s, "Save", "Cancel");
-                if (r == 1) speichern = true;
-                if (r == 2 || ImGui::IsKeyPressed(ImGuiKey_Escape)) schliessen = true;
-
-                if (ImGui::Button(T("Fehler melden"), ImVec2(breit, 0)))
-                    plattform::UrlOeffnen("https://github.com/liquid-wq/mega-raw/issues");
-                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Öffnet die Fehlerliste auf GitHub im Browser."));
-
-                bool wiederherstellen = false;
-                if (ImGui::Button(T("Mapper wiederherstellen"), ImVec2(breit, 0))) {
-                    wiederherstellen = true;
-                    speichern = true;      // dlg.accept()
-                }
-                if (ImGui::IsItemHovered())
-                    ImGui::SetTooltip("%s", T("Entfernt MEGA-RAW von der SD-Karte und schreibt die Kerne "
-                                              "zurück, die vorher dort lagen."));
-
-                if (ImGui::Button(T("über die Katze"), ImVec2(breit, 0))) ImGui::OpenPopup(kKatzeInnen);
-                ZeichneKatze(kKatzeInnen);
-
-                if (speichern) {
-                    // Die Sprache wirkt sofort - jedes Bild wird neu uebersetzt.
-                    // Den Neustart-Hinweis der Qt-Fassung braucht es deshalb nicht.
-                    i18n::SpracheSetzen(d.sprache);
-                    settings_.language = i18n::Sprache();
-                    // Popup im Spiel wirkt beim naechsten Monitorstart, das OSSC sofort
-                    settings_.popupWegSetzen(d.popupWeg);
-                    settings_.save(settingsPath_);
-                    rebuildAcList();   // Zusaetze an den Achievements in der neuen Sprache
-                    schliessen = true;
-                    danach = [this, wiederherstellen]() {
-                        if (wiederherstellen) onRestoreMappers();
-                        appendLog(BEIDE(T("Einstellungen gespeichert.")));
-                    };
-                }
-                break;
-            }
             case Dialog::Art::Katze:
                 schliessen = true;
                 break;
@@ -2457,7 +2400,7 @@ void App::ZeichneDialog() {
                 ImGui::TextUnformatted(T("Wie soll MEGA-RAW freigeschaltete Achievements auf dem Fernseher zeigen?"));
                 ImGui::PopTextWrapPos();
                 ImGui::Dummy(ImVec2(0, 4 * s));
-                PopupWegAuswahl(&d.popupWeg, true);
+                PopupWegAuswahl(&d.popupWeg);
                 ImGui::Dummy(ImVec2(0, 8 * s));
                 if (Knoepfe(s, "OK", nullptr) == 1 || ImGui::IsKeyPressed(ImGuiKey_Enter)) {
                     settings_.popupWegSetzen(d.popupWeg);
@@ -2498,7 +2441,7 @@ void App::ZeichneDialog() {
                     ImGui::TextUnformatted(T("Wie soll MEGA-RAW freigeschaltete Achievements auf dem Fernseher zeigen?"));
                     ImGui::PopTextWrapPos();
                     ImGui::Dummy(ImVec2(0, 4 * s));
-                    PopupWegAuswahl(&d.popupWeg, true);
+                    PopupWegAuswahl(&d.popupWeg);
                     ImGui::Dummy(ImVec2(0, 8 * s));
                     if (knopf(T("Weiter"))) {
                         settings_.popupWegSetzen(d.popupWeg);
@@ -2585,16 +2528,77 @@ void App::GruppeEnde() {
     ImGui::PopID();
 }
 
+// Aufklappmenue "Optionen": jede Wahl wirkt sofort und wird gespeichert.
+void App::ZeichneOptionen() {
+    if (ImGui::MenuItem(T("Mapper wiederherstellen"))) onRestoreMappers();
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", T("Entfernt MEGA-RAW von der SD-Karte und schreibt die Kerne "
+                                  "zurück, die vorher dort lagen."));
+    ImGui::Separator();
+    if (ImGui::BeginMenu("Popup")) {
+        const int weg = popupWegVorschlag();
+        auto waehlen = [this, weg](int neu) {
+            if (neu == weg && settings_.popup_weg == neu) return;
+            // Popup im Spiel wirkt beim naechsten Monitorstart, das OSSC sofort
+            settings_.popupWegSetzen(neu);
+            settings_.save(settingsPath_);
+            rebuildAcList();
+            appendLog(BEIDE(T("Einstellungen gespeichert.")));
+        };
+        if (ossc::verfuegbar()) {
+            if (ImGui::MenuItem(T("Über das OSSC (RAW-BEAM)"), nullptr, weg == 1)) waehlen(1);
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("%s", T("Braucht ein OSSC mit RAW-BEAM-Firmware und einen USB-Blaster."));
+        }
+        if (ImGui::MenuItem(T("Im Spiel über das EverDrive (nur CORE)"), nullptr, weg == 2)) waehlen(2);
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 360 * dpi_);
+            ImGui::TextUnformatted(T("Für alle ohne OSSC: ein Banner im Bild der Konsole. Das Spiel hält dafür etwa 3 Sekunden an "
+                                     "(Mega EverDrive CORE)."));
+            ImGui::PopTextWrapPos();
+            ImGui::EndTooltip();
+        }
+        if (ImGui::MenuItem(T("Aus"), nullptr, weg == 3)) waehlen(3);
+        if (ossc::verfuegbar()) {
+            ImGui::Separator();
+            if (ImGui::MenuItem(T("Testen"), nullptr, false, settings_.popup_ossc)) ossc::testen();
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Sendet eine Probe-Einblendung an das OSSC."));
+            if (ImGui::MenuItem(T("Anleitung: so wird der USB-Blaster angeschlossen")))
+                plattform::UrlOeffnen("https://liquid-wq.github.io/raw-beam/setup.html#blaster");
+        }
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("Sprache / Language")) {
+        // Jede Sprache in ihrem eigenen Namen.
+        for (const i18n::SpracheInfo& si : i18n::Sprachen())
+            if (ImGui::MenuItem(si.name, nullptr, i18n::Sprache() == si.kennung)) {
+                i18n::SpracheSetzen(si.kennung);
+                settings_.language = i18n::Sprache();
+                settings_.save(settingsPath_);
+                rebuildAcList();   // Zusaetze an den Achievements in der neuen Sprache
+            }
+        ImGui::EndMenu();
+    }
+    ImGui::Separator();
+    if (ImGui::MenuItem(T("Fehler melden")))
+        plattform::UrlOeffnen("https://github.com/liquid-wq/mega-raw/issues");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Öffnet die Fehlerliste auf GitHub im Browser."));
+    if (ImGui::MenuItem(T("über die Katze"))) katzeDirekt_ = true;
+}
+
 void App::ZeichneMenue() {
     if (!ImGui::BeginMenuBar()) return;
     // QMenuBar: Eintraege mit breitem Abstand.
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(30 * dpi_, ImGui::GetStyle().ItemSpacing.y));
-    if (ImGui::MenuItem(T("Optionen"))) {
-        Dialog d;
-        d.art = Dialog::Art::Optionen;
-        d.nummer = ++dialogNummer_;
-        dialoge_.push_back(std::move(d));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8 * dpi_, 8 * dpi_));
+    if (ImGui::BeginMenu((std::string(T("Optionen")) + "###optionen").c_str())) {
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8 * dpi_, 6 * dpi_));
+        ZeichneOptionen();
+        ImGui::PopStyleVar();
+        ImGui::EndMenu();
     }
+    ImGui::PopStyleVar();
     if (ImGui::MenuItem(T("Ko-fi"))) katzeDirekt_ = true;
     ImGui::PopStyleVar();
     ImGui::EndMenuBar();

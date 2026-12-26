@@ -27,8 +27,9 @@ string(REGEX REPLACE "^#define MEGA_RAW_CPP_BUILD ([0-9]+).*" "\\1" BUILD_NR "${
 set(DEPS_DIR "${CMAKE_SOURCE_DIR}/../ra_nes_deps" CACHE PATH "Ordner mit miniz/")
 set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/../ra_saturn_deps/imgui" CACHE PATH "Ordner mit imgui.cpp")
 set(MINIZ_DIR "${DEPS_DIR}/miniz")
+set(RCHEEVOS_DIR "${CMAKE_SOURCE_DIR}/../ra_saturn_deps/rcheevos" CACHE PATH "Ordner mit rcheevos (MIT)")
 
-foreach(d "${IMGUI_DIR}/imgui.cpp" "${MINIZ_DIR}/miniz.c")
+foreach(d "${IMGUI_DIR}/imgui.cpp" "${MINIZ_DIR}/miniz.c" "${RCHEEVOS_DIR}/include/rc_runtime_types.h")
     if(NOT EXISTS "${d}")
         message(FATAL_ERROR "Fehlt: ${d}")
     endif()
@@ -72,6 +73,7 @@ endif()
 
 set(CORE_SOURCES
     src/core/ra_engine.cpp
+    src/core/rc_adressen.c
     src/core/ra_client.cpp
     src/core/ra_cache.cpp
     src/core/json.cpp
@@ -79,6 +81,12 @@ set(CORE_SOURCES
     src/core/hook_copy.cpp
     src/core/ed_protocol.cpp
 )
+
+# rcheevos (MIT): offizielle Auswertung der Bedingungen.
+file(GLOB RC_SRCS "${RCHEEVOS_DIR}/src/rcheevos/*.c")
+add_library(rcheevos STATIC ${RC_SRCS} "${RCHEEVOS_DIR}/src/rc_compat.c" "${RCHEEVOS_DIR}/src/rc_util.c" "${RCHEEVOS_DIR}/src/rhash/md5.c")
+target_include_directories(rcheevos PUBLIC "${RCHEEVOS_DIR}/include" "${RCHEEVOS_DIR}/src" "${RCHEEVOS_DIR}/src/rcheevos")
+target_compile_definitions(rcheevos PUBLIC RC_DISABLE_LUA)
 
 add_executable(mega_raw WIN32
     src/main.cpp
@@ -121,6 +129,7 @@ target_compile_definitions(mega_raw PRIVATE
 )
 
 target_link_libraries(mega_raw PRIVATE
+    rcheevos
     opengl32 gdi32 user32 shell32 comdlg32 dwmapi
     setupapi        # Auflisten der seriellen Anschluesse samt USB-Kennung
     bcrypt

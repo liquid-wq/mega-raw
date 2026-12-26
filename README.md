@@ -25,6 +25,15 @@ menu along.
 
 ---
 
+## What's new in 2.2.5
+
+* **Improved achievement engine.** Achievements are evaluated with an improved
+  engine, and more kinds of achievements are supported.
+* **Options at a glance.** The options are now a simple drop-down menu: popup,
+  language and more, one click each.
+* **Messages in your language.** News inside MEGA-RAW can now appear in all seven
+  languages.
+
 ## What's new in 2.2.4
 
 * **Updates from within the tool.** Because of the current update frequency,
@@ -33,27 +42,23 @@ menu along.
   itself and restarts. Nothing has to be downloaded from GitHub by hand any
   more; settings and login are kept. If the core on the SD card needs an
   update, MEGA-RAW asks you to set up the mapper.
-* **Achievements unlock reliably.** In rare cases an achievement did not unlock
-  although it was earned, for example "Sliding Professional" in Gunstar Heroes.
-  It now unlocks.
-* **RAM monitoring starts in time.** In some games, for example Michael
-  Jackson's Moonwalker, the RAM monitoring started late, so early achievements
-  were missed. It now starts right at the beginning of the game.
+* **Achievements unlock reliably.** Achievements with alternative
+  conditions are supported, for example "Sliding Professional" in Gunstar Heroes.
+* **RAM monitoring starts in time.** The RAM monitoring starts right at the
+  beginning of the game, for example in Michael Jackson's Moonwalker.
 
 Tested on the Mega EverDrive CORE.
 
 ## What's new in 2.2.2
 
-* **RAM monitoring starts reliably.** In rare cases, for example Thunder Force
-  IV, the RAM monitoring did not start. MEGA-RAW now waits until the game is
-  running and then starts it. Until then the log shows "Value readout: waiting
+* **RAM monitoring starts reliably.** MEGA-RAW waits until the game is running
+  and then starts the RAM monitoring. Until then the log shows "Value readout: waiting
   for the game to run ...". Tested on the Mega EverDrive CORE; on the PRO this
   is still experimental.
 
 ## What's new in 2.2.1
 
-* **Games keep running.** Some games, for example Comix Zone, restarted at busy
-  moments while MEGA-RAW was set up on the SD card. They now run through.
+* **Games keep running.** New core for demanding games, for example Comix Zone.
 * **Sega CD games start normally.** Folders with Sega CD games stay free of the
   MEGA-RAW core, and a core that was already placed there is removed when you
   set up the SD card again.
@@ -72,9 +77,9 @@ right in the OSSC picture, without pausing the game.
 * **Achievement list, live in-game.** Press OK on the OSSC remote and the
   achievement list of the current game opens on top of the picture. Scroll
   through it, open the details, see what is unlocked. BACK closes it.
-* **Choose your popup.** Options → "Achievement popup on the TV": via the OSSC
-  (RAW-BEAM), in the game via the EverDrive (for everyone without an OSSC), or
-  off. Only one is active, so nothing pops up twice. After the update MEGA-RAW
+* **Choose your popup.** Options → "Popup": via the OSSC
+  (RAW-BEAM), in the game via the EverDrive (CORE only, for everyone without an
+  OSSC), or off. Only one is active, so nothing pops up twice. After the update MEGA-RAW
   asks you once.
 * **Clear status.** A coloured dot shows at a glance whether the EverDrive and
   the OSSC are connected. If the USB-Blaster has the wrong driver, MEGA-RAW
@@ -89,7 +94,7 @@ or the tool while you play.
   with its title flies in on the console's own picture. The game holds for about
   three seconds and then carries on by itself. The popup waits for a calm
   moment, so it does not interrupt a jump. If you'd rather not have it, you can
-  switch it under Options → "Achievement popup on the TV".
+  switch it under Options → "Popup".
 * **Starts by itself.** Connect the EverDrive, start a game, and MEGA-RAW
   detects it and starts monitoring. No button to press.
 * **SD card setup over USB.** The SD card stays in the EverDrive. MEGA-RAW
@@ -209,6 +214,15 @@ Ingame-Menü für Speicherstände mit.
 
 **Projektseite: https://liquid-wq.github.io/mega-raw/**
 
+## Neu in 2.2.5
+
+* **Verbesserte Achievement-Engine.** Achievements werden mit einer verbesserten
+  Engine ausgewertet, und mehr Arten von Achievements werden unterstützt.
+* **Optionen auf einen Blick.** Die Optionen sind jetzt ein einfaches
+  Aufklappmenü: Popup, Sprache und mehr, jeweils mit einem Klick.
+* **Nachrichten in deiner Sprache.** Neuigkeiten in MEGA-RAW können jetzt in allen
+  sieben Sprachen erscheinen.
+
 ## Neu in 2.2.4
 
 * **Updates direkt im Tool.** Wegen der aktuellen Update-Häufigkeit ist die
@@ -218,28 +232,25 @@ Ingame-Menü für Speicherstände mit.
   GitHub muss nichts mehr von Hand geladen werden; Einstellungen und Login
   bleiben erhalten. Braucht der Kern auf der SD-Karte ein Update, bittet
   MEGA-RAW darum, den Mapper einzurichten.
-* **Achievements werden zuverlässig freigeschaltet.** In seltenen Fällen wurde
-  ein Achievement nicht freigeschaltet, obwohl es erreicht war, zum Beispiel
-  „Sliding Professional“ in Gunstar Heroes. Es wird jetzt freigeschaltet.
-* **RAM-Überwachung startet rechtzeitig.** Bei manchen Spielen, zum Beispiel
-  Michael Jackson's Moonwalker, startete die RAM-Überwachung spät, sodass frühe
-  Achievements verpasst wurden. Sie startet jetzt gleich zu Spielbeginn.
+* **Achievements werden zuverlässig freigeschaltet.** Achievements mit
+  alternativen Bedingungen werden unterstützt, zum Beispiel „Sliding
+  Professional“ in Gunstar Heroes.
+* **RAM-Überwachung startet rechtzeitig.** Die RAM-Überwachung startet gleich zu
+  Spielbeginn, zum Beispiel bei Michael Jackson's Moonwalker.
 
 Getestet auf dem Mega EverDrive CORE.
 
 ## Neu in 2.2.2
 
-* **RAM-Überwachung startet zuverlässig.** In seltenen Fällen, zum Beispiel bei
-  Thunder Force IV, startete die RAM-Überwachung nicht. MEGA-RAW wartet jetzt, bis
-  das Spiel läuft, und startet sie dann. Bis dahin steht im Log „Werte-Auslesung:
+* **RAM-Überwachung startet zuverlässig.** MEGA-RAW wartet, bis das Spiel läuft,
+  und startet dann die RAM-Überwachung. Bis dahin steht im Log „Werte-Auslesung:
   warte, bis das Spiel läuft ...“. Getestet auf dem Mega EverDrive CORE; auf dem
   PRO ist das noch experimentell.
 
 ## Neu in 2.2.1
 
-* **Spiele laufen durch.** Manche Spiele, zum Beispiel Comix Zone, starteten in
-  belebten Momenten neu, solange MEGA-RAW auf der SD-Karte eingerichtet war.
-  Jetzt laufen sie durch.
+* **Spiele laufen durch.** Neuer Kern für anspruchsvolle Spiele, zum Beispiel
+  Comix Zone.
 * **Sega-CD-Spiele starten normal.** Ordner mit Sega-CD-Spielen bleiben ohne
   MEGA-RAW-Kern; ein dort schon liegender Kern wird beim erneuten Einrichten
   entfernt.
@@ -258,9 +269,9 @@ Achievements direkt im Bild des OSSC, ohne dass das Spiel anhält.
 * **Achievement-Liste, live im Spiel.** OK auf der OSSC-Fernbedienung öffnet die
   Achievement-Liste des laufenden Spiels über dem Bild. Durchblättern,
   Einzelheiten öffnen, sehen, was freigeschaltet ist. BACK schließt sie.
-* **Popup-Weg wählen.** Optionen → „Achievement-Popup auf dem Fernseher": über
-  das OSSC (RAW-BEAM), im Spiel über das EverDrive (für alle ohne OSSC) oder
-  aus. Es ist immer nur einer aktiv, nichts erscheint doppelt. Nach dem Update
+* **Popup-Weg wählen.** Optionen → „Popup": über
+  das OSSC (RAW-BEAM), im Spiel über das EverDrive (nur CORE, für alle ohne
+  OSSC) oder aus. Es ist immer nur einer aktiv, nichts erscheint doppelt. Nach dem Update
   fragt MEGA-RAW einmal nach.
 * **Klare Anzeige.** Ein farbiger Punkt zeigt auf einen Blick, ob EverDrive und
   OSSC verbunden sind. Hat der USB-Blaster den falschen Treiber, sagt MEGA-RAW
@@ -275,7 +286,7 @@ den PC oder das Tool nötig, während du spielst.
   mit dem Titel ins Bild der Konsole. Das Spiel hält dafür etwa drei Sekunden
   an und läuft dann von selbst weiter. Das Popup wartet auf einen ruhigen
   Moment und unterbricht keinen Sprung. Wer es nicht möchte, kann es unter
-  Optionen → „Achievement-Popup auf dem Fernseher" umstellen.
+  Optionen → „Popup" umstellen.
 * **Startet von selbst.** EverDrive anschließen, Spiel starten – MEGA-RAW
   erkennt es und startet die Überwachung. Kein Knopfdruck nötig.
 * **SD-Karte über USB einrichten.** Die Karte bleibt im EverDrive. MEGA-RAW

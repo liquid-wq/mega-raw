@@ -53,7 +53,7 @@ const std::unordered_map<std::string, std::string>& TabelleEn() {
             {"Wie soll MEGA-RAW freigeschaltete Achievements auf dem Fernseher zeigen?", "How should MEGA-RAW show unlocked achievements on your TV?"},
             {"Neu in MEGA-RAW: Popups über das OSSC", "New in MEGA-RAW: popups via the OSSC"},
             {"Über das OSSC (RAW-BEAM)", "Via the OSSC (RAW-BEAM)"},
-            {"Im Spiel über das EverDrive", "In the game via the EverDrive"},
+            {"Im Spiel über das EverDrive (nur CORE)", "In the game via the EverDrive (CORE only)"},
             {"Für alle ohne OSSC: ein Banner im Bild der Konsole. Das Spiel hält dafür etwa 3 Sekunden an (Mega EverDrive CORE).", "For everyone without an OSSC: a banner in the console's own picture. The game pauses for about 3 seconds (Mega EverDrive CORE)."},
             {"Aus", "Off"},
             {"Lässt sich jederzeit unter Optionen ändern.", "You can change this at any time under Options."},
